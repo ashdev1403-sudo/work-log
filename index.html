@@ -58,7 +58,7 @@ button.link{border:0;background:none;padding:6px 8px;text-decoration:underline;m
 .c .w{background:var(--work)}.c .h{background:var(--hob)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:10px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.bars{margin-top:24px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;font-size:15px}
+.bars{margin-top:8px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;font-size:15px}
 .bars .lab{white-space:nowrap;color:var(--mute)}
 .bars .tr{display:flex;height:18px;background:var(--cell);border-radius:3px;overflow:hidden}
 .bars .tr span{height:100%}
@@ -126,6 +126,30 @@ dialog{border-radius:24px}
 #toast button{background:#fff;color:var(--ink);border-color:#fff}
 .k-w{color:#2f9c74}.k-h{color:#d9628a}
 .warn{background:#fff3d6;border:1.5px solid #f3d58a;border-radius:18px;padding:14px 18px;margin:0 0 14px;max-width:80ch}
+/* contribution calendar */
+.calcard{background:var(--card);border-radius:24px;padding:clamp(16px,2.5vw,28px);margin-top:28px;box-shadow:0 1px 2px rgba(46,42,69,.05),0 6px 18px rgba(139,124,240,.07)}
+.calhead{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.calhead h2{margin:0}
+.seg{display:inline-flex;background:var(--panel);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;min-height:34px;padding:4px 14px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(46,42,69,.12);font-weight:600}
+.calscroll{overflow-x:auto;padding:2px 2px 6px}
+.cal{--cs:13px;display:grid;grid-template-columns:30px repeat(var(--weeks),var(--cs));grid-template-rows:18px repeat(7,var(--cs));gap:3px;width:max-content}
+@media(min-width:1000px){.cal{--cs:15px;gap:4px}}
+.cal .ml{font-size:12px;color:var(--mute);line-height:14px;white-space:nowrap;grid-row:1}
+.cal .dl{font-size:11px;color:var(--mute);grid-column:1;line-height:var(--cs)}
+.cal .d{border-radius:3px;background:var(--cell);outline:1px solid rgba(46,42,69,.04);outline-offset:-1px;cursor:default}
+.cal .d:hover,.cal .d:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+.cal .d.t{outline:2px solid var(--acc);outline-offset:0}
+.calcard .l1{background:var(--c1)}.calcard .l2{background:var(--c2)}.calcard .l3{background:var(--c3)}.calcard .l4{background:var(--c4)}
+.calcard{--c1:#e4defc;--c2:#c3b8f7;--c3:#9a8bf2;--c4:#6c5bd8}
+.calcard.mode-w{--c1:#d5f4e7;--c2:#9ee0c3;--c3:#5cc29c;--c4:#2a8f69}
+.calcard.mode-h{--c1:#ffe1eb;--c2:#f9bbd0;--c3:#ee8fae;--c4:#cf5580}
+.calfoot{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-top:8px}
+.scale{display:inline-flex;align-items:center;gap:3px}
+.scale i{width:12px;height:12px;border-radius:3px;background:var(--cell);display:inline-block}
+.scale i:first-child{margin-left:4px}.scale i:last-child{margin-right:4px}
+#tip{position:fixed;z-index:10;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,calc(-100% - 8px));box-shadow:0 4px 14px rgba(0,0,0,.2)}
 @media(max-width:820px){.timer,.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.ses{grid-template-columns:minmax(0,1fr) auto}.ses .tm{grid-column:1/-1;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.band{transition:none}}
@@ -199,11 +223,19 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
   </div>
 </section>
 
+<div class="wrap"><section class="calcard" aria-labelledby="heatTitle">
+  <div class="calhead">
+    <h2 id="heatTitle">Your year</h2>
+    <div class="seg" role="group" aria-label="Show on the calendar"><button data-hmode="a">All</button><button data-hmode="w">Work</button><button data-hmode="h">Hobby</button></div>
+  </div>
+  <div class="calscroll" id="calscroll"><div class="cal" id="hm"></div></div>
+  <div class="calfoot"><span id="calNote"></span><span class="scale">Less <span id="calScale"></span> More</span></div>
+</section></div>
+<div id="tip" role="tooltip" hidden></div>
+
 <div class="wrap grid2">
   <div>
-    <h2 id="heatTitle">Your days</h2>
-    <div class="heat"><div class="wd"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span>Sun</span></div><div class="hm" id="hm"></div></div>
-    <div class="legend"><span><i class="dot-w"></i>Work hours</span><span><i class="dot-h"></i>Hobby hours</span><span>A full square is 8 hours</span></div>
+    <h2>Last 7 days</h2>
     <div class="bars" id="bars"></div>
   </div>
   <div>

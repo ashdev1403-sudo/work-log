@@ -173,16 +173,8 @@ function render(){
 }
 function renderSlow(){
   const m=perDay(),now=Date.now(),today=sod(now);
-  const box=$('hm');const weeks=Math.max(8,Math.min(26,Math.floor((box.clientWidth||600)/24)));
-  const dow=(new Date(today).getDay()+6)%7;const startT=addDays(today,-dow-7*(weeks-1));
-  let cells='',lastMo=-1,lastLab=-9,daysW=0,daysH=0;
-  for(let w=0;w<weeks;w++){const wk=addDays(startT,7*w);const mo=new Date(wk).getMonth();
-    const lab=mo!==lastMo&&w<weeks-2&&w-lastLab>=3;if(lab)lastLab=w;cells+=`<div class="mo">${lab?dfmt(wk,{month:'short'}):''}</div>`;lastMo=mo;
-    for(let d=0;d<7;d++){const t=addDays(wk,d);if(t>today){cells+='<div></div>';continue}const v=m[dkey(t)]||{w:0,h:0};if(v.w)daysW++;if(v.h)daysH++;
-      const cap=8*3600000,wp=Math.min(100,v.w/cap*100),hp=Math.min(100-wp,v.h/cap*100);
-      cells+=`<div class="c${t===today?' t':''}" title="${esc(dfmt(t,{weekday:'long',day:'numeric',month:'long'}))}: ${hm(v.w)} work, ${hm(v.h)} hobby"><span class="w" style="height:${wp}%"></span><span class="h" style="height:${hp}%"></span></div>`}}
-  box.style.gridTemplateColumns=`repeat(${weeks},minmax(0,1fr))`;box.innerHTML=cells;
-  $('heatTitle').textContent=`Last ${weeks} weeks: worked on ${days(daysW)}, hobby on ${days(daysH)}`;
+  const dow=(new Date(today).getDay()+6)%7;
+  renderCal(m,today,dow);
   const rows=[];let mx=0;for(let i=6;i>=0;i--){const t=addDays(today,-i);const v=m[dkey(t)]||{w:0,h:0};mx=Math.max(mx,v.w+v.h);rows.push([t,v])}
   mx=Math.max(mx,3600000);
   $('bars').innerHTML=rows.map(([t,v])=>`<span class="lab">${i18(t,today)}</span><span class="tr"><span class="dot-w" style="width:${v.w/mx*100}%"></span><span class="dot-h" style="width:${v.h/mx*100}%"></span></span><span class="v">${v.w+v.h?hm(v.w+v.h):'–'}</span>`).join('');
@@ -192,6 +184,46 @@ function renderSlow(){
   $('stats').innerHTML=st.map(([b,s,c])=>`<div class="st"><b class="${c}">${esc(b)}</b><span>${s}</span></div>`).join('');
   renderHist();
 }
+/* ---------- contribution calendar (one square per day, shaded by hours) ---------- */
+let hmode=LS.get('wh.hmode')||'a';
+const LEVELS=[1,3,5].map(h=>h*3600000); // under 1h, 1-3h, 3-5h, over 5h
+const level=ms=>ms<=0?0:ms<=LEVELS[0]?1:ms<=LEVELS[1]?2:ms<=LEVELS[2]?3:4;
+function renderCal(m,today,dow){
+  const WEEKS=53,box=$('hm'),sc=$('calscroll');
+  const atEnd=!box.childElementCount||sc.scrollLeft+sc.clientWidth>=sc.scrollWidth-8;
+  const startT=addDays(today,-dow-7*(WEEKS-1));
+  let html='',daysW=0,daysH=0,lastLab=-9,prevMo=new Date(addDays(startT,-7)).getMonth();
+  [['Mon',0],['Wed',2],['Fri',4]].forEach(([n,r])=>html+=`<span class="dl" style="grid-row:${r+2}">${n}</span>`);
+  for(let w=0;w<WEEKS;w++){
+    const wk=addDays(startT,7*w),mo=new Date(wk).getMonth();
+    if(mo!==prevMo&&w-lastLab>=3&&w<WEEKS-1){html+=`<span class="ml" style="grid-column:${w+2}/span 3">${dfmt(wk,{month:'short'})}</span>`;lastLab=w}
+    prevMo=mo;
+    for(let d=0;d<7;d++){
+      const t=addDays(wk,d);if(t>today)continue;
+      const v=m[dkey(t)]||{w:0,h:0};if(v.w)daysW++;if(v.h)daysH++;
+      const val=hmode==='w'?v.w:hmode==='h'?v.h:v.w+v.h;
+      const when=dfmt(t,{weekday:'short',day:'numeric',month:'short',year:new Date(t).getFullYear()!==new Date(today).getFullYear()?'numeric':undefined});
+      const tip=hmode==='w'?(v.w?hm(v.w)+' work':'No work')+' on '+when:hmode==='h'?(v.h?hm(v.h)+' hobby':'No hobby time')+' on '+when:
+        (v.w||v.h?[v.w&&hm(v.w)+' work',v.h&&hm(v.h)+' hobby'].filter(Boolean).join(', '):'Nothing logged')+' on '+when;
+      html+=`<span class="d l${level(val)}${t===today?' t':''}" style="grid-column:${w+2};grid-row:${d+2}" data-tip="${esc(tip)}"></span>`}}
+  box.style.setProperty('--weeks',WEEKS);box.innerHTML=html;
+  $('heatTitle').textContent=`Last 12 months: worked on ${days(daysW)}, hobby on ${days(daysH)}`;
+  $('calScale').innerHTML=[0,1,2,3,4].map(l=>`<i class="l${l}"></i>`).join('');
+  $('calNote').textContent=(hmode==='w'?'Work':hmode==='h'?'Hobby':'Work and hobby')+' hours per day. Shades: under 1h, 1–3h, 3–5h, over 5h.';
+  document.querySelector('.calcard').className='calcard'+(hmode==='a'?'':' mode-'+hmode);
+  document.querySelectorAll('[data-hmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hmode===hmode)));
+  if(atEnd)sc.scrollLeft=sc.scrollWidth;
+}
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-hmode]');if(!b)return;hmode=b.dataset.hmode;LS.set('wh.hmode',hmode);renderSlow()});
+const tipEl=$('tip');
+function showTip(el){const r=el.getBoundingClientRect();tipEl.textContent=el.dataset.tip;tipEl.hidden=false;
+  const w=tipEl.offsetWidth/2;tipEl.style.left=Math.min(innerWidth-w-6,Math.max(w+6,r.left+r.width/2))+'px';tipEl.style.top=r.top+'px'}
+$('hm').addEventListener('mouseover',e=>{const d=e.target.closest('.d');if(d)showTip(d)});
+$('hm').addEventListener('click',e=>{const d=e.target.closest('.d');if(d)showTip(d)});
+$('hm').addEventListener('mouseleave',()=>tipEl.hidden=true);
+$('calscroll').addEventListener('scroll',()=>tipEl.hidden=true,{passive:true});
+addEventListener('scroll',()=>tipEl.hidden=true,{passive:true});
+
 const days=n=>n+(n===1?' day':' days');
 const i18=(t,today)=>t===today?'Today':t===addDays(today,-1)?'Yesterday':dfmt(t,{weekday:'short',day:'numeric'});
 function renderHist(){
@@ -252,7 +284,6 @@ $('moreBtn').onclick=()=>{histDays+=14;renderHist()};
 async function copy(txt,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(txt);btn.textContent='Copied'}catch(e){$('imp').value=txt;btn.textContent='Copy blocked: text is in the box below'}setTimeout(()=>btn.textContent=o,2500)}
 $('cpJson').onclick=e=>copy(JSON.stringify({app:'work-hobby-log',v:2,acts:S.acts.map(({lg,...a})=>a),sessions:S.ss.map(({lg,...s})=>s)}),e.currentTarget);
 $('cpCsv').onclick=e=>copy('date,start,end,minutes,activity,kind,note,auto_stopped\n'+allSessions().slice().sort((a,b)=>a.s-b.s).map(s=>{const a=act(s.a);return [dkey(s.s),toInputTime(s.s),toInputTime(s.e),Math.round((s.e-s.s)/MIN),a.name,a.kind==='w'?'work':'hobby',s.n||'',s.auto?'yes':''].map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')}).join('\n'),e.currentTarget);
-let rw=0;const ro=new ResizeObserver(()=>{const w=$('hm').clientWidth;if(me&&Math.abs(w-rw)>20){rw=w;renderSlow()}});ro.observe($('hm'));
 
 /* ---------- import from the old tracker ---------- */
 // Accepts: the old page's "Copy backup (JSON)", the Mac server's /api/docs, or the old browser copy (wh.v1).
