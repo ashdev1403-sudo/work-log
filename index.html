@@ -273,6 +273,13 @@ h1 .logo{width:1.05em;height:1.05em;flex:none}
 .addp,.addcat{border:1.5px dashed color-mix(in srgb,var(--c,#9a8bf2) 60%,transparent);background:rgba(255,255,255,.45);color:var(--ct,var(--acc));min-height:38px;padding:6px 16px;font-weight:500}
 .addp:hover,.addcat:hover{background:#fff}
 .addcat{width:100%;min-height:48px;border-radius:20px;--c:#9a8bf2;--ct:#6c5bd8}
+.sethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sethead h2{margin:0}
+.addcat.top{width:auto;min-height:38px;border-radius:999px;border-style:solid;background:#f3f0ff;font-weight:600}
+.hints{list-style:none;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:6px}
+.hints li{font-size:13px;color:var(--mute);background:var(--panel);border-radius:999px;padding:4px 12px}
+.hints b{color:var(--ink);font-weight:600}
+.ccount{white-space:nowrap}
 input.inl{border-radius:999px;min-height:38px;padding:6px 16px;border:2px solid var(--c);background:#fff;font-weight:500;width:min(100%,240px)}
 .chead input.inl{font-size:17px;font-weight:700;flex:1}
 input.inl:focus-visible{outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}
@@ -308,7 +315,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <body>
 <nav class="topnav" aria-label="Main">
   <div class="wrap navin">
-    <a class="brand" href="#/"><img class="logo" src="icon.svg?v=2026-12-06-9" alt=""><h1>Hourglass</h1></a>
+    <a class="brand" href="#/"><img class="logo" src="icon.svg?v=2026-12-06-10" alt=""><h1>Hourglass</h1></a>
     <div class="navlinks" id="navLinks" hidden><a href="#/" data-nav="tracker">Tracker</a><a href="#/settings" data-nav="settings">Settings</a></div>
     <div class="who" id="who" hidden><span class="sync" id="sync" title="Sync status"><i></i><span id="syncTxt">Synced</span></span><span class="email" id="whoEmail"></span><button class="link" id="outBtn">Sign out</button></div>
   </div>
@@ -409,8 +416,9 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div class="wrap"><h2 class="ptitle">Settings</h2></div>
 <div class="wrap setup">
   <div class="set">
-    <h2>Activities</h2>
-    <p class="small" style="margin-top:0">Group what you time into categories. Tap a name to rename it, the dot to change colour, or ⋯ for more.</p>
+    <div class="sethead"><h2>Categories</h2><button class="addcat top" data-addcat="1">+ New category</button></div>
+    <p class="small" style="margin-top:0">Each category, like Work, Hobby, Health or Study, holds the activities you time. Create a category first, then add its activities inside it.</p>
+    <ul class="hints"><li><b>Rename:</b> tap any name</li><li><b>Colour:</b> tap the round dot</li><li><b>Move, reorder or remove:</b> tap ⋯</li></ul>
     <p class="warn" id="catWarn" hidden>To add your own categories, run <b>upgrade-categories.sql</b> in Supabase (SQL Editor) once, then reload this page.</p>
     <div id="acts"></div>
   </div>
@@ -483,7 +491,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div id="toast" role="status"><span id="tMsg"></span><span class="row"><button id="tAct"></button><button class="x" id="tX" aria-label="Dismiss">Dismiss</button></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=2026-12-06-9"></script>
-<script src="app.js?v=2026-12-06-9"></script>
+<script src="config.js?v=2026-12-06-10"></script>
+<script src="app.js?v=2026-12-06-10"></script>
 </body>
 </html>
