@@ -135,14 +135,14 @@ function play(){
   else if(r.a!==want){stop(now,'switch');newRun(want,now)}
   else if(r.paused){r.start=now-(r.carry||0);r.carry=0;r.paused=null;r.dev=DEV;beat(now)}
   else return;
-  saveRun();render()}
+  pomoOnPlay(now);saveRun();render()}
 function pause(){
   const r=S.run;if(!r||r.paused)return;const now=Date.now(),seg=now-r.start;
   if(seg>=MIN){addSession({id:uuid(),a:r.a,s:r.start,e:now,n:noteNow(r)});r.acc=(r.acc||0)+seg;r.carry=0}else r.carry=seg;
-  r.paused=now;r.note=noteNow(r);saveRun();render()}
+  r.paused=now;r.note=noteNow(r);pomoOnPause(now);saveRun();render()}
 function stop(end,why){const r=S.run;if(!r)return null;S.run=null;let s=null;
   if(!r.paused&&end-r.start>=MIN){s={id:uuid(),a:r.a,s:r.start,e:end,n:noteNow(r)};if(why==='sleep')s.auto=1;addSession(s)}
-  if(why!=='switch')$('note').value='';saveRun();render();return s}
+  if(why!=='switch'){$('note').value='';P=null;saveP()}saveRun();render();return s}
 
 /* ---------- auto-stop: heartbeat + gap detection ---------- */
 function beat(t){if(S.run&&!S.run.paused&&S.run.dev===DEV)LS.set('wh.beat',{s:S.run.start,t:t||Date.now()})}
@@ -155,8 +155,8 @@ function check(){
     toast('Timer stopped at '+tfmt(Math.max(b.t,r.start))+'. Your laptop was asleep or this page was closed for '+hm(gap)+'.','I was still working',()=>{if(s)removeSession(s.id);S.run={...r,dev:DEV};beat();saveRun();render()});
   }else if(gap>5000)beat(now);
 }
-try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),5000)'],{type:'text/javascript'})));w.onmessage=()=>{if(me)check()}}catch(e){}
-setInterval(()=>{if(me){check();tick()}},1000);
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),5000)'],{type:'text/javascript'})));w.onmessage=()=>{if(me){check();pomoTick()}}}catch(e){}
+setInterval(()=>{if(me){check();pomoTick();tick()}},1000);
 ['pageshow','focus','resume'].forEach(ev=>addEventListener(ev,()=>{if(me){check();render()}}));
 document.addEventListener('visibilitychange',()=>{if(me){check();render()}});
 ['pagehide','freeze','blur'].forEach(ev=>addEventListener(ev,()=>{if(S.run&&!S.run.paused&&S.run.dev===DEV){const b=LS.get('wh.beat');if(b&&b.s===S.run.start&&Date.now()-b.t<=S.set.min*MIN)beat()}}));
@@ -169,8 +169,10 @@ function sumRange(m,from,to){const r={w:0,h:0,dw:0,dh:0};for(let t=from;t<to;t=a
 
 /* ---------- render ---------- */
 function tick(){
-  const r=S.run;const el=elapsed(r);$('clock').textContent=clk(el);
-  document.title=r?(r.paused?'Paused ':'')+clk(el)+' '+act(r.a).name:'Hourglass';
+  const r=S.run;const el=elapsed(r),pl=pomoLeft();
+  $('clock').textContent=pl!=null?mmss(pl):clk(el);
+  if(pl!=null)$('pomoWorked').textContent='Worked '+clk(el)+' this session';
+  document.title=r?(pl!=null?(P.phase==='break'?'Break ':'Focus ')+mmss(pl):(r.paused?'Paused ':'')+clk(el))+' '+act(r.a).name:'Hourglass';
   const m=perDay(),t=m[dkey(Date.now())]||{w:0,h:0};
   $('today').innerHTML=`<div class="fig1"><b class="k-w">${hm(t.w)}</b><span>work today</span></div><div class="fig1"><b class="k-h">${hm(t.h)}</b><span>hobby today</span></div>`;
   if(Date.now()%60000<1000)renderSlow();
@@ -182,15 +184,18 @@ function render(){
   if(!sel&&r)sel=r.a;
   const sa=sel&&act(sel),running=r&&!r.paused,same=r&&sel===r.a;
   $('band').className='band '+(r?a.kind:'')+(r&&r.paused?' paused':'');
-  $('nowLabel').textContent=r?(r.paused?'Paused: ':a.kind==='w'?'Working on ':'Hobby time: ')+a.name+(r.dev!==DEV?' (on another device)':'')+(r.paused?'':', since '+tfmt(r.start))+(!same?'. Press play to switch to '+sa.name+'.':'')
+  const brk=P&&P.phase==='break'&&r;
+  $('nowLabel').textContent=brk?(P.big?'Long break':'Short break')+'. '+act(r.a).name+' carries on after it.':r?(r.paused?'Paused: ':a.kind==='w'?'Working on ':'Hobby time: ')+a.name+(r.dev!==DEV?' (on another device)':'')+(r.paused?'':', since '+tfmt(r.start))+(!same?'. Press play to switch to '+sa.name+'.':'')
     :sa?sa.name+' selected. Press play to start.':S.loaded||S.acts.length?'Pick an activity, then press play.':'Loading your history…';
   $('clock').classList.toggle('paused',!!(r&&r.paused));
-  $('pausedTag').hidden=!(r&&r.paused);
+  $('pausedTag').hidden=!(r&&r.paused)||!!brk;
+  renderPomo(r,brk);
   const pb=$('playBtn'),showPause=running&&same;
-  pb.innerHTML=showPause?ICON.pause:ICON.play;pb.setAttribute('aria-label',showPause?'Pause':r&&!same?'Switch to '+(sa?sa.name:'activity'):r?'Resume':'Start');
+  pb.innerHTML=showPause?ICON.pause:ICON.play;pb.setAttribute('aria-label',showPause?'Pause':brk&&same?'Skip break':r&&!same?'Switch to '+(sa?sa.name:'activity'):r?'Resume':'Start');
   pb.title=pb.getAttribute('aria-label');
   pb.disabled=!sa&&!r;$('ctrls').dataset.kind=(showPause||(r&&same)?a.kind:sa?sa.kind:'')||'';
   $('stopBtn').closest('.cwrap').hidden=!r;
+  syncMusic();
   if(r&&document.activeElement!==$('note')&&!$('note').value)$('note').value=r.note||'';
   $('autoLine').textContent=!S.set.auto?'Auto-stop is off.':r&&r.dev!==DEV?'Auto-stop is watched by the device that started this timer.':'Auto-stop is on: if the laptop sleeps or this page is closed for over '+S.set.min+' minutes, the session ends when it went to sleep.';
   const vis=S.acts.filter(x=>!x.gone);
@@ -266,6 +271,105 @@ $('hm').addEventListener('click',e=>{const d=e.target.closest('.d[data-tip]');if
 $('hm').addEventListener('mouseleave',()=>tipEl.hidden=true);
 addEventListener('scroll',()=>tipEl.hidden=true,{passive:true});
 
+
+/* ---------- sounds (made with Web Audio, no files) ---------- */
+let AC=null,soundOn=LS.get('wh.sound')!==false;
+function unlockAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function notes(list,{type='sine',dur=.35,vol=.16}={}){
+  if(!soundOn)return;unlockAudio();if(!AC)return;const t0=AC.currentTime+.01;
+  for(const [f,at] of list){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain();
+    o.type=type;o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;const g2=AC.createGain();g2.gain.value=.18;
+    g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(vol,t0+at+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+at+dur);
+    o.connect(g);o2.connect(g2);g2.connect(g);g.connect(AC.destination);o.start(t0+at);o2.start(t0+at);o.stop(t0+at+dur+.05);o2.stop(t0+at+dur+.05)}}
+const SFX={play:()=>notes([[523.25,0],[783.99,.08]],{dur:.32}),
+  pause:()=>notes([[659.25,0],[493.88,.08]],{dur:.3}),
+  stop:()=>notes([[392,0],[261.63,.09]],{type:'triangle',dur:.42,vol:.2}),
+  chime:()=>notes([[659.25,0],[830.61,.22],[987.77,.44],[1318.5,.66]],{type:'triangle',dur:1.2,vol:.17})};
+const sfx=k=>{try{SFX[k]()}catch(e){}};
+function drawSound(){const b=$('soundBtn');b.setAttribute('aria-pressed',String(soundOn));b.title=soundOn?'Sounds on':'Sounds off';
+  b.innerHTML=(soundOn?'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>')+(soundOn?'Sounds':'Muted')}
+$('soundBtn').onclick=()=>{soundOn=!soundOn;LS.set('wh.sound',soundOn);drawSound();if(soundOn)sfx('play')};
+drawSound();
+
+/* ---------- Pomodoro: focus / break phases on top of play-pause ---------- */
+// Breaks pause the run, so break time is never counted. Phase state lives on the device running the timer.
+const PS=Object.assign({on:false,focus:25,short:5,long:15,every:4},LS.get('wh.pomo'));
+let P=LS.get('wh.pomoState');
+const saveP=()=>LS.set('wh.pomoState',P),savePS=()=>LS.set('wh.pomo',PS);
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+pad(s%60)};
+const mine=()=>S.run&&S.run.dev===DEV;
+function pomoLeft(){if(!PS.on||!P||!mine())return null;return P.endsAt?P.endsAt-Date.now():P.left??PS.focus*MIN}
+function pomoOnPlay(now){
+  if(!PS.on)return;
+  if(!P||P.phase==='break')P={phase:'focus',done:P?.done||0,endsAt:now+PS.focus*MIN};
+  else if(!P.endsAt)P={...P,endsAt:now+(P.left??PS.focus*MIN),left:null};
+  saveP()}
+function pomoOnPause(now){if(P&&P.phase==='focus'&&P.endsAt){P.left=Math.max(0,P.endsAt-now);P.endsAt=null;saveP()}}
+function notifyMe(title,body){
+  try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){new Notification(title,{body,icon:'icon.svg',silent:true});return}}catch(e){}
+  toast(title+'. '+body,'OK',()=>{})}
+function pomoTick(){
+  if(!PS.on||!P)return;
+  if(!S.run){P=null;saveP();return}
+  if(!mine())return;
+  const now=Date.now(),r=S.run;
+  // keep in step if the timer was paused or resumed on another device
+  if(P.phase==='focus'&&r.paused&&P.endsAt)pomoOnPause(now);
+  if(P.phase==='focus'&&!r.paused&&!P.endsAt){P.endsAt=now+(P.left??PS.focus*MIN);P.left=null;saveP()}
+  if(!P.endsAt||now<P.endsAt)return;
+  if(P.phase==='focus'){
+    const done=(P.done||0)+1,big=done%PS.every===0,len=(big?PS.long:PS.short)*MIN;
+    pause();P={phase:'break',done,big,endsAt:now+len};saveP();sfx('chime');
+    notifyMe('Focus round done',`Time for a ${big?PS.long:PS.short}-minute ${big?'long ':''}break.`);render();
+  }else{
+    const late=now-P.endsAt;sfx('chime');
+    if(late>Math.max(2,S.set.min)*MIN){P={phase:'focus',done:P.done,endsAt:null,left:PS.focus*MIN};saveP();notifyMe('Break is over','Press play when you’re back.');render();return}
+    P={phase:'focus',done:P.done,endsAt:null,left:null};saveP();sel=r.a;play();
+    notifyMe('Break over',`Back to ${act(r.a).name}.`);
+  }
+}
+function renderPomo(r,brk){
+  const on=PS.on;$('pomoBtn').setAttribute('aria-pressed',String(on));
+  const show=on&&r&&mine()&&P;$('pomoLine').hidden=!show;
+  if(show){const d=(P.done||0)%PS.every,round=P.phase==='break'?(d||PS.every):d+1;
+    $('pomoDots').innerHTML=[...Array(PS.every)].map((_,i)=>`<i class="${i<d||(P.phase==='break'&&d===0)?'done':i===round-1&&P.phase==='focus'?'now':''}"></i>`).join('');
+    $('pomoPhase').textContent=brk?(P.big?'Long break':'Short break'):'Focus · round '+round+' of '+PS.every}
+  $('band').classList.toggle('brk',!!brk);$('clock').classList.toggle('paused',!!(r&&r.paused&&!brk));
+}
+$('pomoBtn').onclick=async()=>{PS.on=!PS.on;savePS();
+  if(PS.on){if(S.run&&!S.run.paused&&mine()){P={phase:'focus',done:0,endsAt:Date.now()+PS.focus*MIN};saveP()}
+    try{if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission()}catch(e){}}
+  else{P=null;saveP()}
+  render();tick()};
+for(const k of ['focus','short','long','every']){const el=$('p_'+k);el.value=PS[k];el.onchange=()=>{const v=Math.round(+el.value);if(v>0){PS[k]=v;savePS();render();tick()}else el.value=PS[k]}}
+
+/* ---------- lofi music (YouTube player that follows the timer) ---------- */
+const MU=Object.assign({on:false,vol:40,id:'jfKfPfyJRdk'},LS.get('wh.music'));
+const saveMU=()=>LS.set('wh.music',MU);
+let yt=null,ytReady=false,ytWant=null;
+const ytId=t=>{t=String(t||'').trim();const m=t.match(/(?:v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(t)?t:null};
+function loadYT(){
+  if(yt)return;
+  const mk=()=>{yt=new YT.Player('ytBox',{videoId:MU.id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},
+    events:{onReady:()=>{ytReady=true;yt.setVolume(MU.vol);ytWant=null;syncMusic()},
+            onError:()=>{$('mMsg').textContent='That video can’t be played here. Try another link.'}}})};
+  if(window.YT&&YT.Player)return mk();
+  window.onYouTubeIframeAPIReady=mk;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);
+}
+function syncMusic(){
+  const want=!!(MU.on&&S.run&&!S.run.paused&&mine());
+  $('mState').textContent=!MU.on?'off':want?'playing':'waits for play';
+  if(!ytReady||want===ytWant)return;ytWant=want;
+  try{want?yt.playVideo():yt.pauseVideo()}catch(e){}
+}
+function drawMusic(){$('music').classList.toggle('on',MU.on);$('mBody').hidden=!MU.on;$('mToggle').setAttribute('aria-pressed',String(MU.on));$('mVol').value=MU.vol}
+$('mToggle').onclick=()=>{MU.on=!MU.on;saveMU();drawMusic();if(MU.on)loadYT();else if(ytReady){ytWant=null}syncMusic()};
+$('mVol').oninput=()=>{MU.vol=+$('mVol').value;saveMU();if(ytReady)yt.setVolume(MU.vol)};
+$('mSet').onclick=()=>{const id=ytId($('mLink').value);if(!id){$('mMsg').textContent='Paste a YouTube link (watch, live or youtu.be).';return}
+  MU.id=id;saveMU();$('mMsg').textContent='';$('mLink').value='';if(ytReady){ytWant=null;yt.cueVideoById(id);setTimeout(syncMusic,300)}};
+$('mReset').onclick=()=>{MU.id='jfKfPfyJRdk';saveMU();if(ytReady){ytWant=null;yt.cueVideoById(MU.id);setTimeout(syncMusic,300)}$('mMsg').textContent='Back to lofi hip hop radio.'};
+drawMusic();if(MU.on)loadYT();
+
 const days=n=>n+(n===1?' day':' days');
 const i18=(t,today)=>t===today?'Today':t===addDays(today,-1)?'Yesterday':dfmt(t,{weekday:'short',day:'numeric'});
 function renderHist(){
@@ -314,10 +418,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.rename){const a=S.acts.find(x=>x.id===t.dataset.rename);const v=t.value.trim();if(a&&v){a.name=v.slice(0,40);saveAct(a);render()}}
   if(t.dataset.kind){const a=S.acts.find(x=>x.id===t.dataset.kind);if(a){a.kind=t.value;saveAct(a);render()}}});
-$('stopBtn').onclick=()=>stop(Date.now(),'manual');
+$('stopBtn').onclick=()=>{sfx('stop');stop(Date.now(),'manual')};
 const ICON={play:'<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4a1 1 0 0 0 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>',
   pause:'<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.6" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.6" fill="currentColor"/></svg>'};
-$('playBtn').onclick=()=>{const r=S.run;if(r&&!r.paused&&(!sel||sel===r.a))pause();else play()};
+$('playBtn').onclick=()=>{unlockAudio();const r=S.run;if(r&&!r.paused&&(!sel||sel===r.a)){sfx('pause');pause()}else{sfx('play');play()}};
 document.addEventListener('keydown',e=>{if(e.code!=='Space'||!me||e.target.closest('input,textarea,select,button,dialog'))return;e.preventDefault();$('playBtn').click()});
 let noteT=0;$('note').addEventListener('input',()=>{if(!S.run)return;clearTimeout(noteT);noteT=setTimeout(()=>{if(!S.run)return;S.run.note=$('note').value.trim().slice(0,140);saveRun()},1200)});
 $('newAdd').onclick=()=>{const n=$('newName').value.trim();if(!n){$('newName').focus();return}const a={id:uuid(),name:n.slice(0,40),kind:$('newKind').value,sort:S.acts.length};S.acts.push(a);saveAct(a);$('newName').value='';render()};

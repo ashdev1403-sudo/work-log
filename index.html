@@ -156,6 +156,37 @@ h1 .logo{width:1.05em;height:1.05em;flex:none}
 .chip.psd i{animation:breathe 2.4s ease-in-out infinite}
 .chip.on,.chip.on.sel{background:var(--ink);color:#fff;box-shadow:none}
 @media(prefers-reduced-motion:reduce){.ptag,.chip.psd i{animation:none}.cbtn{transition:none}}
+/* options, pomodoro, music */
+.opts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.opt{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 14px;font-size:13px;font-weight:500;border:0;background:rgba(255,255,255,.55);color:var(--mute)}
+.opt:hover{background:rgba(255,255,255,.85)}
+.opt[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(46,42,69,.1)}
+.pomoline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--mute)}
+.pomoline b{color:var(--ink);font-weight:600}
+.dots{display:inline-flex;gap:5px}
+.dots i{width:9px;height:9px;border-radius:50%;background:rgba(46,42,69,.14)}
+.dots i.done{background:var(--ink)}
+.dots i.now{background:var(--acc);animation:breathe 2.4s ease-in-out infinite}
+.band.brk{background:linear-gradient(135deg,#eef6ff,#efeafd)}
+.pset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.pset label{margin:0;font-size:14px;display:grid;gap:4px}
+.pset span{display:flex;align-items:center;gap:6px;font-weight:400;color:var(--mute)}
+.pset input{width:76px;min-height:38px;padding:6px 8px}
+.music{position:fixed;right:16px;bottom:16px;z-index:8;width:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.music.on{width:min(280px,calc(100vw - 32px))}
+.mpill{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:6px 14px;font-size:14px;background:var(--card);box-shadow:0 2px 6px rgba(46,42,69,.1),0 8px 22px rgba(124,105,228,.14);border:0}
+.mpill span{color:var(--mute);font-weight:400}
+.mpill[aria-pressed=true]{color:var(--ink)}
+.mbody{width:100%;background:var(--card);border-radius:18px;padding:10px;box-shadow:0 2px 6px rgba(46,42,69,.1),0 10px 30px rgba(124,105,228,.16);order:-1}
+.ybox{width:100%;height:200px;border-radius:12px;overflow:hidden;background:#000}
+.ybox iframe,#ytBox{width:100%;height:100%;display:block}
+.mrow{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--mute)}
+.mrow input[type=range]{flex:1;min-height:0;padding:0;border:0;accent-color:var(--acc)}
+.mrow input:not([type]){flex:1;min-height:36px;font-size:13px;padding:6px 10px}
+.mrow button{min-height:36px;padding:4px 12px;font-size:13px}
+.mrow.small{justify-content:space-between;font-size:12px}
+.mrow .link{min-height:28px;padding:2px 4px}
+@media(max-width:600px){.music{position:static;margin:0 auto 24px;width:calc(100% - 32px);align-items:stretch}.music.on{width:calc(100% - 32px)}}
 /* month calendar */
 .calcard{position:relative}
 .calhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -222,7 +253,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div class="wrap">
   <header>
     <div>
-      <h1><img class="logo" src="icon.svg?v=2026-12-06-4" alt="">Hourglass</h1>
+      <h1><img class="logo" src="icon.svg?v=2026-12-06-5" alt="">Hourglass</h1>
       <div class="who" id="who" hidden><span id="whoEmail"></span><span class="sync" id="sync"><i></i><span id="syncTxt">Synced</span></span><button class="link" id="outBtn">Sign out</button></div>
     </div>
     <div class="today" id="today"></div>
@@ -261,6 +292,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
   <div class="wrap timer">
     <div>
       <div class="now" id="nowLabel">Nothing running</div>
+      <div class="pomoline" id="pomoLine" hidden><span class="dots" id="pomoDots"></span><b id="pomoPhase"></b><span id="pomoWorked"></span></div>
       <div class="clock" id="clock">0:00:00</div>
       <input class="note" id="note" placeholder="What are you doing? (optional)" maxlength="140" style="width:100%">
       <div class="ctrls" id="ctrls">
@@ -268,6 +300,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
         <span class="cwrap" hidden><button class="cbtn stop" id="stopBtn" aria-label="Stop and save"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/></svg></button></span>
         <span class="ptag" id="pausedTag" hidden><i></i>Paused</span>
       </div>
+      <div class="opts"><button class="opt" id="pomoBtn" aria-pressed="false" title="Pomodoro: focus rounds with breaks"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9.5v4l2.5 1.6M9.5 3.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>Pomodoro</button><button class="opt" id="soundBtn" aria-pressed="true"></button></div>
       <div class="auto" id="autoLine"></div>
     </div>
     <div class="picks" id="picks"></div>
@@ -275,6 +308,15 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 </section>
 
 <div id="tip" role="tooltip" hidden></div>
+<aside class="music" id="music" aria-label="Music">
+  <button class="mpill" id="mToggle" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/></svg>Lofi <span id="mState">off</span></button>
+  <div class="mbody" id="mBody" hidden>
+    <div class="ybox"><div id="ytBox"></div></div>
+    <label class="mrow"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor"/></svg><input type="range" id="mVol" min="0" max="100" aria-label="Music volume"></label>
+    <div class="mrow"><input id="mLink" placeholder="Paste a YouTube link" aria-label="YouTube link"><button id="mSet">Use</button></div>
+    <div class="mrow small"><span id="mMsg">Plays while the timer runs.</span><button class="link" id="mReset">Default</button></div>
+  </div>
+</aside>
 
 <div class="wrap grid2">
   <div class="calcard" aria-labelledby="mTitle">
@@ -321,6 +363,16 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
     </div>
   </div>
   <div class="set">
+    <h2>Pomodoro</h2>
+    <p class="small" style="margin-top:0">Turn it on with the <b>Pomodoro</b> button under the timer. Each focus round ends with a chime and a break; breaks never count as worked time, and your activity picks up again when the break ends.</p>
+    <div class="pset">
+      <label>Focus<span><input type="number" id="p_focus" min="1" max="180"> min</span></label>
+      <label>Short break<span><input type="number" id="p_short" min="1" max="60"> min</span></label>
+      <label>Long break<span><input type="number" id="p_long" min="1" max="90"> min</span></label>
+      <label>Long break every<span><input type="number" id="p_every" min="2" max="12"> rounds</span></label>
+    </div>
+  </div>
+  <div class="set">
     <h2>Auto-stop</h2>
     <label><input type="checkbox" id="autoOn" style="min-height:0;width:18px;height:18px;vertical-align:-3px;margin-right:8px">Stop the timer when my laptop sleeps</label>
     <label for="autoMin">Stop after the laptop has been asleep or closed for</label>
@@ -364,7 +416,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div id="toast" role="status"><span id="tMsg"></span><span class="row"><button id="tAct"></button><button class="x" id="tX" aria-label="Dismiss">Dismiss</button></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=2026-12-06-4"></script>
-<script src="app.js?v=2026-12-06-4"></script>
+<script src="config.js?v=2026-12-06-5"></script>
+<script src="app.js?v=2026-12-06-5"></script>
 </body>
 </html>
