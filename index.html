@@ -134,8 +134,6 @@ dialog{border-radius:24px}
 h1{display:flex;align-items:center;gap:.3em}
 h1 .logo{width:1.05em;height:1.05em;flex:none}
 .ctrls{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap;--g1:#a995f8;--g2:#7c69e4}
-.ctrls[data-kind=w]{--g1:#79dbb1;--g2:#3aa883}
-.ctrls[data-kind=h]{--g1:#f7b0c7;--g2:#df6f96}
 .cwrap{display:flex;flex-direction:column;align-items:center;gap:6px}
 .cap{font-size:13px;color:var(--mute);font-weight:500}
 .cbtn{width:62px;height:62px;border-radius:50%;padding:0;display:grid;place-items:center;border:0;background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(46,42,69,.08),0 8px 22px rgba(124,105,228,.16);transition:transform .15s,box-shadow .15s,opacity .2s}
@@ -208,7 +206,7 @@ h1 .logo{width:1.05em;height:1.05em;flex:none}
 .mtitle{border:0;background:none;padding:4px 10px;font-size:24px;font-weight:700;letter-spacing:-.01em;min-height:44px}
 .mtitle:hover{background:var(--panel)}
 .mtitle span{font-size:14px;color:var(--mute);margin-left:6px;font-weight:500}
-.seg{display:inline-flex;background:var(--panel);border-radius:999px;padding:3px;gap:2px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--panel);border-radius:22px;padding:3px;gap:2px}
 .seg button{border:0;background:none;min-height:34px;padding:4px 14px;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(46,42,69,.12);font-weight:600}
 .calsum{font-size:15px;color:var(--mute);margin:0 0 14px 10px}
@@ -233,8 +231,6 @@ h1 .logo{width:1.05em;height:1.05em;flex:none}
 @media(max-width:420px){.cal,.wdh{gap:4px}.cal .d{padding:4px 5px;border-radius:8px}.cal .d small{font-size:10px}}
 .calcard .l1{background:var(--c1)}.calcard .l2{background:var(--c2)}.calcard .l3{background:var(--c3)}.calcard .l4{background:var(--c4)}
 .calcard{--c1:#e4defc;--c2:#c3b8f7;--c3:#9a8bf2;--c4:#6c5bd8}
-.calcard.mode-w{--c1:#d5f4e7;--c2:#9ee0c3;--c3:#5cc29c;--c4:#2a8f69}
-.calcard.mode-h{--c1:#ffe1eb;--c2:#f9bbd0;--c3:#ee8fae;--c4:#cf5580}
 .calfoot{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin:12px 0 8px}
 .scale{display:inline-flex;align-items:center;gap:3px}
 .scale i{width:12px;height:12px;border-radius:3px;background:var(--cell);display:inline-block}
@@ -245,6 +241,55 @@ h1 .logo{width:1.05em;height:1.05em;flex:none}
 @media(max-width:600px){.ses{grid-template-columns:minmax(0,1fr) auto}.ses .tm{grid-column:1/-1;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.band{transition:none}}
 [hidden]{display:none!important}
+/* categories */
+.kc{color:var(--ct)}
+.band.tint{background:var(--cs)}
+.pgrp h3{display:flex;align-items:center;gap:7px}
+.pgrp h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pgrp .chip i{background:var(--c)}
+.seg button i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}
+.sdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.stats .cst{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;background:linear-gradient(135deg,var(--cs),#fff 75%)}
+.cst .cn{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);font-size:16px;flex:1 0 100%}
+.cst .cn i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.cst .cf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:1}
+.cst .cf b{font-size:20px;color:var(--ct)}
+/* settings: categories and activities */
+.cgrp{border-radius:20px;padding:12px 12px 14px;margin-bottom:12px;background:linear-gradient(160deg,var(--cs),color-mix(in srgb,var(--cs) 35%,#fff))}
+.chead{display:flex;align-items:center;gap:6px}
+.swatch{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;background:var(--c);box-shadow:0 1px 4px rgba(46,42,69,.18);flex:none;display:inline-block}
+.swatch:hover{background:var(--c);transform:scale(1.08)}
+.cname{border:0;background:none;font-size:18px;font-weight:700;padding:4px 10px;min-height:38px;border-radius:12px;color:var(--ink);text-align:left}
+.cname:hover{background:rgba(255,255,255,.6)}
+.ccount{font-size:13px;color:var(--mute);margin-right:auto}
+.more,.ax{border:0;background:none;padding:0;width:34px;height:34px;min-height:0;display:grid;place-items:center;color:var(--mute);border-radius:50%}
+.more:hover,.ax:hover,.more[aria-expanded=true],.ax[aria-expanded=true]{background:rgba(255,255,255,.75);color:var(--ink)}
+.apills{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.apill{display:inline-flex;align-items:center;background:#fff;border-radius:999px;box-shadow:0 1px 3px rgba(46,42,69,.08);padding-right:2px}
+.aname{border:0;background:none;min-height:38px;padding:6px 4px 6px 16px;font-weight:500;border-radius:999px 0 0 999px}
+.aname:hover{background:none;color:var(--ct)}
+.apill .ax{width:30px;height:30px}
+.apill .ax svg{width:16px;height:16px}
+.addp,.addcat{border:1.5px dashed color-mix(in srgb,var(--c,#9a8bf2) 60%,transparent);background:rgba(255,255,255,.45);color:var(--ct,var(--acc));min-height:38px;padding:6px 16px;font-weight:500}
+.addp:hover,.addcat:hover{background:#fff}
+.addcat{width:100%;min-height:48px;border-radius:20px;--c:#9a8bf2;--ct:#6c5bd8}
+input.inl{border-radius:999px;min-height:38px;padding:6px 16px;border:2px solid var(--c);background:#fff;font-weight:500;width:min(100%,240px)}
+.chead input.inl{font-size:17px;font-weight:700;flex:1}
+input.inl:focus-visible{outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}
+#pop{position:fixed;z-index:30;background:var(--card);border-radius:18px;padding:6px;min-width:200px;max-width:calc(100vw - 16px);box-shadow:0 12px 36px rgba(46,42,69,.2),0 2px 6px rgba(46,42,69,.08)}
+.pmenu{display:grid}
+#pop .pmenu>button{border:0;background:none;text-align:left;border-radius:12px;min-height:40px;padding:6px 12px;font-weight:500;display:flex;align-items:center;gap:10px}
+#pop .pmenu>button:hover:not(:disabled){background:var(--panel)}
+#pop .pmenu>button:disabled{opacity:.35;cursor:default}
+#pop .pmenu>button i{width:10px;height:10px;border-radius:50%}
+#pop .danger{color:#c2456f}
+#pop hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.plab{font-size:12px;color:var(--mute);padding:6px 12px 2px;text-transform:uppercase;letter-spacing:.06em}
+.psw{display:grid;grid-template-columns:repeat(4,32px);gap:8px;padding:8px 10px}
+.psw .sw{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;background:var(--c);box-shadow:0 0 0 1.5px var(--line)}
+.psw .sw:hover{background:var(--c);transform:scale(1.1)}
+.psw .sw.on{box-shadow:0 0 0 2.5px var(--ink)}
+select{appearance:none;-webkit-appearance:none;border-radius:999px;padding:8px 38px 8px 16px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' stroke='%237c7893' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 15px center;cursor:pointer}
 /* signed-out screens */
 .gate{max-width:520px;margin:6vh auto 48px;background:var(--card);border-radius:28px;padding:clamp(22px,4vw,36px);box-shadow:0 1px 2px rgba(46,42,69,.05),0 6px 18px rgba(139,124,240,.07)}
 .gate h2{font-size:26px}
@@ -263,7 +308,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <body>
 <nav class="topnav" aria-label="Main">
   <div class="wrap navin">
-    <a class="brand" href="#/"><img class="logo" src="icon.svg?v=2026-12-06-8" alt=""><h1>Hourglass</h1></a>
+    <a class="brand" href="#/"><img class="logo" src="icon.svg?v=2026-12-06-9" alt=""><h1>Hourglass</h1></a>
     <div class="navlinks" id="navLinks" hidden><a href="#/" data-nav="tracker">Tracker</a><a href="#/settings" data-nav="settings">Settings</a></div>
     <div class="who" id="who" hidden><span class="sync" id="sync" title="Sync status"><i></i><span id="syncTxt">Synced</span></span><span class="email" id="whoEmail"></span><button class="link" id="outBtn">Sign out</button></div>
   </div>
@@ -328,7 +373,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
   <div class="calcard" aria-labelledby="mTitle">
     <div class="calhead">
       <div class="mnav"><button class="arr" id="mPrev" aria-label="Previous month">‹</button><button class="mtitle" id="mTitle" aria-haspopup="dialog" aria-expanded="false">Month<span>▾</span></button><button class="arr" id="mNext" aria-label="Next month">›</button></div>
-      <div class="seg" role="group" aria-label="Show on the calendar"><button data-hmode="a">All</button><button data-hmode="w">Work</button><button data-hmode="h">Hobby</button></div>
+      <div class="seg" id="calSeg" role="group" aria-label="Show on the calendar"></div>
     </div>
     <div class="picker" id="picker" hidden><div class="py"><button id="pyPrev" aria-label="Previous year">‹</button><span id="pyLabel"></span><button id="pyNext" aria-label="Next year">›</button></div><div class="pm" id="pm"></div></div>
     <p class="calsum" id="calSum"></p>
@@ -350,7 +395,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
   <div class="hhead">
     <h2 style="margin:0">History</h2>
     <div class="row">
-      <select id="filter" aria-label="Show"><option value="all">All activities</option><option value="w">Work only</option><option value="h">Hobby only</option></select>
+      <select id="filter" aria-label="Show"><option value="all">All categories</option></select>
       <button id="addBtn">Add a session</button>
     </div>
   </div>
@@ -365,12 +410,9 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div class="wrap setup">
   <div class="set">
     <h2>Activities</h2>
+    <p class="small" style="margin-top:0">Group what you time into categories. Tap a name to rename it, the dot to change colour, or ⋯ for more.</p>
+    <p class="warn" id="catWarn" hidden>To add your own categories, run <b>upgrade-categories.sql</b> in Supabase (SQL Editor) once, then reload this page.</p>
     <div id="acts"></div>
-    <div class="act">
-      <input id="newName" placeholder="New activity, e.g. Sketching" maxlength="40" aria-label="New activity name">
-      <select id="newKind" aria-label="Kind"><option value="w">Work</option><option value="h">Hobby</option></select>
-      <button id="newAdd">Add</button>
-    </div>
   </div>
   <div class="set">
     <h2>Pomodoro</h2>
@@ -437,10 +479,11 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
   </form>
 </dialog>
 
+<div id="pop" hidden></div>
 <div id="toast" role="status"><span id="tMsg"></span><span class="row"><button id="tAct"></button><button class="x" id="tX" aria-label="Dismiss">Dismiss</button></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=2026-12-06-8"></script>
-<script src="app.js?v=2026-12-06-8"></script>
+<script src="config.js?v=2026-12-06-9"></script>
+<script src="app.js?v=2026-12-06-9"></script>
 </body>
 </html>
