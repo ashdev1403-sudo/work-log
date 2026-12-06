@@ -1,4 +1,4 @@
-// Work and Hobby Log, Supabase edition.
+// Hourglass (work and hobby time tracker), Supabase edition.
 // Data lives in Supabase (see schema.sql). This browser keeps a cached copy and an
 // outbox of unsent changes, so the timer keeps working offline and catches up later.
 {
@@ -151,7 +151,7 @@ function sumRange(m,from,to){const r={w:0,h:0,dw:0,dh:0};for(let t=from;t<to;t=a
 /* ---------- render ---------- */
 function tick(){
   const r=S.run;const el=r?Date.now()-r.start:0;$('clock').textContent=clk(el);
-  document.title=r?clk(el)+' '+act(r.a).name:'Work and Hobby Log';
+  document.title=r?clk(el)+' '+act(r.a).name:'Hourglass';
   const m=perDay(),t=m[dkey(Date.now())]||{w:0,h:0};
   $('today').innerHTML=`<div class="fig1"><b class="k-w">${hm(t.w)}</b><span>work today</span></div><div class="fig1"><b class="k-h">${hm(t.h)}</b><span>hobby today</span></div>`;
   if(Date.now()%60000<1000)renderSlow();
@@ -174,7 +174,7 @@ function render(){
 function renderSlow(){
   const m=perDay(),now=Date.now(),today=sod(now);
   const dow=(new Date(today).getDay()+6)%7;
-  renderCal(m,today,dow);
+  renderCal(m,today);
   const rows=[];let mx=0;for(let i=6;i>=0;i--){const t=addDays(today,-i);const v=m[dkey(t)]||{w:0,h:0};mx=Math.max(mx,v.w+v.h);rows.push([t,v])}
   mx=Math.max(mx,3600000);
   $('bars').innerHTML=rows.map(([t,v])=>`<span class="lab">${i18(t,today)}</span><span class="tr"><span class="dot-w" style="width:${v.w/mx*100}%"></span><span class="dot-h" style="width:${v.h/mx*100}%"></span></span><span class="v">${v.w+v.h?hm(v.w+v.h):'–'}</span>`).join('');
@@ -184,44 +184,57 @@ function renderSlow(){
   $('stats').innerHTML=st.map(([b,s,c])=>`<div class="st"><b class="${c}">${esc(b)}</b><span>${s}</span></div>`).join('');
   renderHist();
 }
-/* ---------- contribution calendar (one square per day, shaded by hours) ---------- */
+/* ---------- month calendar (one square per day, shaded by hours) ---------- */
 let hmode=LS.get('wh.hmode')||'a';
+const nowYM=()=>{const d=new Date();return {y:d.getFullYear(),m:d.getMonth()}};
+let cm=nowYM(),py=cm.y;
 const LEVELS=[1,3,5].map(h=>h*3600000); // under 1h, 1-3h, 3-5h, over 5h
 const level=ms=>ms<=0?0:ms<=LEVELS[0]?1:ms<=LEVELS[1]?2:ms<=LEVELS[2]?3:4;
-function renderCal(m,today,dow){
-  const WEEKS=53,box=$('hm'),sc=$('calscroll');
-  const atEnd=!box.childElementCount||sc.scrollLeft+sc.clientWidth>=sc.scrollWidth-8;
-  const startT=addDays(today,-dow-7*(WEEKS-1));
-  let html='',daysW=0,daysH=0,lastLab=-9,prevMo=new Date(addDays(startT,-7)).getMonth();
-  [['Mon',0],['Wed',2],['Fri',4]].forEach(([n,r])=>html+=`<span class="dl" style="grid-row:${r+2}">${n}</span>`);
-  for(let w=0;w<WEEKS;w++){
-    const wk=addDays(startT,7*w),mo=new Date(wk).getMonth();
-    if(mo!==prevMo&&w-lastLab>=3&&w<WEEKS-1){html+=`<span class="ml" style="grid-column:${w+2}/span 3">${dfmt(wk,{month:'short'})}</span>`;lastLab=w}
-    prevMo=mo;
-    for(let d=0;d<7;d++){
-      const t=addDays(wk,d);if(t>today)continue;
-      const v=m[dkey(t)]||{w:0,h:0};if(v.w)daysW++;if(v.h)daysH++;
-      const val=hmode==='w'?v.w:hmode==='h'?v.h:v.w+v.h;
-      const when=dfmt(t,{weekday:'short',day:'numeric',month:'short',year:new Date(t).getFullYear()!==new Date(today).getFullYear()?'numeric':undefined});
-      const tip=hmode==='w'?(v.w?hm(v.w)+' work':'No work')+' on '+when:hmode==='h'?(v.h?hm(v.h)+' hobby':'No hobby time')+' on '+when:
-        (v.w||v.h?[v.w&&hm(v.w)+' work',v.h&&hm(v.h)+' hobby'].filter(Boolean).join(', '):'Nothing logged')+' on '+when;
-      html+=`<span class="d l${level(val)}${t===today?' t':''}" style="grid-column:${w+2};grid-row:${d+2}" data-tip="${esc(tip)}"></span>`}}
-  box.style.setProperty('--weeks',WEEKS);box.innerHTML=html;
-  $('heatTitle').textContent=`Last 12 months: worked on ${days(daysW)}, hobby on ${days(daysH)}`;
+const short=ms=>{const m=Math.round(ms/MIN);return m<60?m+'m':(m/60).toFixed(m<600?1:0).replace(/\.0$/,'')+'h'};
+const mname=(y,m,o)=>new Date(y,m,1).toLocaleDateString([],o||{month:'long',year:'numeric'});
+const isFutureYM=(y,m)=>{const n=nowYM();return y>n.y||(y===n.y&&m>n.m)};
+function renderCal(m,today){
+  const {y,m:mo}=cm,first=new Date(y,mo,1).getTime(),nd=new Date(y,mo+1,0).getDate();
+  const lead=(new Date(first).getDay()+6)%7;
+  let html='<span class="d x"></span>'.repeat(lead),sw=0,sh=0,dw=0,dh=0;
+  for(let i=0;i<nd;i++){
+    const t=new Date(y,mo,i+1).getTime(),dn=i+1;
+    if(t>today){html+=`<span class="d f"><b>${dn}</b></span>`;continue}
+    const v=m[dkey(t)]||{w:0,h:0};sw+=v.w;sh+=v.h;if(v.w)dw++;if(v.h)dh++;
+    const val=hmode==='w'?v.w:hmode==='h'?v.h:v.w+v.h;
+    const when=dfmt(t,{weekday:'short',day:'numeric',month:'short'});
+    const tip=hmode==='w'?(v.w?hm(v.w)+' work':'No work')+' on '+when:hmode==='h'?(v.h?hm(v.h)+' hobby':'No hobby time')+' on '+when:
+      (v.w||v.h?[v.w&&hm(v.w)+' work',v.h&&hm(v.h)+' hobby'].filter(Boolean).join(', '):'Nothing logged')+' on '+when;
+    html+=`<span class="d l${level(val)}${t===today?' t':''}" data-tip="${esc(tip)}"><b>${dn}</b>${val?`<small>${short(val)}</small>`:''}</span>`}
+  const box=$('hm');box.innerHTML=html;
+  $('mTitle').firstChild.textContent=mname(y,mo);
+  $('mNext').disabled=isFutureYM(mo===11?y+1:y,(mo+1)%12);
+  const parts=[];if(hmode!=='h')parts.push(sw?`${hm(sw)} work on ${days(dw)}`:'no work');if(hmode!=='w')parts.push(sh?`${hm(sh)} hobby on ${days(dh)}`:'no hobby time');
+  $('calSum').textContent=parts.join(', ').replace(/^./,c=>c.toUpperCase());
   $('calScale').innerHTML=[0,1,2,3,4].map(l=>`<i class="l${l}"></i>`).join('');
-  $('calNote').textContent=(hmode==='w'?'Work':hmode==='h'?'Hobby':'Work and hobby')+' hours per day. Shades: under 1h, 1–3h, 3–5h, over 5h.';
+  $('calNote').textContent=(hmode==='w'?'Work':hmode==='h'?'Hobby':'Work and hobby')+' hours. Shades: under 1h, 1–3h, 3–5h, over 5h.';
   document.querySelector('.calcard').className='calcard'+(hmode==='a'?'':' mode-'+hmode);
   document.querySelectorAll('[data-hmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hmode===hmode)));
-  if(atEnd)sc.scrollLeft=sc.scrollWidth;
 }
+function goMonth(y,m){const d=new Date(y,m,1);if(isFutureYM(d.getFullYear(),d.getMonth()))return;cm={y:d.getFullYear(),m:d.getMonth()};closePicker();tipEl.hidden=true;renderSlow()}
+$('mPrev').onclick=()=>goMonth(cm.y,cm.m-1);
+$('mNext').onclick=()=>goMonth(cm.y,cm.m+1);
+function drawPicker(){$('pyLabel').textContent=py;$('pyNext').disabled=py>=nowYM().y;
+  $('pm').innerHTML=[...Array(12).keys()].map(i=>`<button data-pm="${i}" class="${py===cm.y&&i===cm.m?'on':''}"${isFutureYM(py,i)?' disabled':''}>${mname(py,i,{month:'short'})}</button>`).join('')}
+function closePicker(){$('picker').hidden=true;$('mTitle').setAttribute('aria-expanded','false')}
+$('mTitle').onclick=e=>{e.stopPropagation();if(!$('picker').hidden){closePicker();return}py=cm.y;drawPicker();$('picker').hidden=false;$('mTitle').setAttribute('aria-expanded','true')};
+$('pyPrev').onclick=e=>{e.stopPropagation();py--;drawPicker()};
+$('pyNext').onclick=e=>{e.stopPropagation();if(py<nowYM().y){py++;drawPicker()}};
+$('pm').onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-pm]');if(b&&!b.disabled)goMonth(py,+b.dataset.pm)};
+document.addEventListener('click',e=>{if(!$('picker').hidden&&!e.target.closest('#picker'))closePicker()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('picker').hidden){closePicker();$('mTitle').focus()}});
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-hmode]');if(!b)return;hmode=b.dataset.hmode;LS.set('wh.hmode',hmode);renderSlow()});
 const tipEl=$('tip');
 function showTip(el){const r=el.getBoundingClientRect();tipEl.textContent=el.dataset.tip;tipEl.hidden=false;
   const w=tipEl.offsetWidth/2;tipEl.style.left=Math.min(innerWidth-w-6,Math.max(w+6,r.left+r.width/2))+'px';tipEl.style.top=r.top+'px'}
-$('hm').addEventListener('mouseover',e=>{const d=e.target.closest('.d');if(d)showTip(d)});
-$('hm').addEventListener('click',e=>{const d=e.target.closest('.d');if(d)showTip(d)});
+$('hm').addEventListener('mouseover',e=>{const d=e.target.closest('.d[data-tip]');if(d)showTip(d)});
+$('hm').addEventListener('click',e=>{const d=e.target.closest('.d[data-tip]');if(d)showTip(d)});
 $('hm').addEventListener('mouseleave',()=>tipEl.hidden=true);
-$('calscroll').addEventListener('scroll',()=>tipEl.hidden=true,{passive:true});
 addEventListener('scroll',()=>tipEl.hidden=true,{passive:true});
 
 const days=n=>n+(n===1?' day':' days');
