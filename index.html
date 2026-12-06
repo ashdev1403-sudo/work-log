@@ -172,9 +172,10 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div class="wrap" id="authView" hidden>
   <div class="gate">
     <h2>Sign in</h2>
-    <p class="small">Enter your email and we'll send you a sign-in link. Use the same email on every device to see the same history.</p>
-    <form id="authForm"><label for="email">Email</label><input type="email" id="email" required autocomplete="email" placeholder="you@example.com">
-    <div class="row"><button class="big" type="submit" id="sendBtn">Email me a sign-in link</button></div></form>
+    <p class="small">Use the same email on every device to see the same history.</p>
+    <form id="authForm"><label for="email">Email</label><input type="email" id="email" required autocomplete="username" placeholder="you@example.com">
+    <label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" placeholder="Your password">
+    <div class="row"><button class="big" type="submit" id="pwBtn">Sign in</button><button type="button" class="link" id="sendBtn">Email me a sign-in link instead</button></div></form>
     <form id="codeForm" hidden><label for="code">Or type the code from the email</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456">
     <div class="row"><button type="submit">Sign in with code</button></div></form>
     <div class="msg" id="authMsg"></div>
@@ -243,6 +244,9 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
   <div class="set">
     <h2>Your data</h2>
     <p class="small" id="dataLine">Saved in your Supabase database and synced to every device you sign in on.</p>
+    <label for="newPw">Password for signing in</label>
+    <div class="row"><input type="password" id="newPw" autocomplete="new-password" placeholder="New password (8+ characters)" style="flex:1 1 200px"><button id="newPwBtn">Set password</button></div>
+    <p class="small" id="newPwMsg" style="margin:6px 0 14px"></p>
     <div class="row"><button id="cpJson">Copy backup (JSON)</button><button id="cpCsv">Copy as CSV</button></div>
     <label for="imp">Bring in history from the old tracker</label>
     <p class="small" style="margin:0 0 6px">In the old tracker, press <b>Copy backup (JSON)</b> and paste it here, or choose a saved backup file. Sessions you already brought in are skipped, so it's safe to do twice.</p>
