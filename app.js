@@ -188,9 +188,9 @@ function render(){
   $('pausedTag').hidden=!(r&&r.paused);
   const pb=$('playBtn'),showPause=running&&same;
   pb.innerHTML=showPause?ICON.pause:ICON.play;pb.setAttribute('aria-label',showPause?'Pause':r&&!same?'Switch to '+(sa?sa.name:'activity'):r?'Resume':'Start');
-  $('playCap').textContent=showPause?'Pause':r&&!same?'Switch':r?'Resume':'Start';
+  pb.title=pb.getAttribute('aria-label');
   pb.disabled=!sa&&!r;$('ctrls').dataset.kind=(showPause||(r&&same)?a.kind:sa?sa.kind:'')||'';
-  $('stopBtn').disabled=!r;
+  $('stopBtn').closest('.cwrap').hidden=!r;
   if(r&&document.activeElement!==$('note')&&!$('note').value)$('note').value=r.note||'';
   $('autoLine').textContent=!S.set.auto?'Auto-stop is off.':r&&r.dev!==DEV?'Auto-stop is watched by the device that started this timer.':'Auto-stop is on: if the laptop sleeps or this page is closed for over '+S.set.min+' minutes, the session ends when it went to sleep.';
   const vis=S.acts.filter(x=>!x.gone);
