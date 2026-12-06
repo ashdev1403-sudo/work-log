@@ -84,7 +84,14 @@ async function pull(){
     S.acts=a.data.map(actFrom);S.ss=ss;S.run=runFrom(t.data);
     if(st.data)S.set={auto:st.data.auto_stop,min:st.data.auto_stop_minutes};
     else upsert('settings',{user_id:me.id,auto_stop:S.set.auto,auto_stop_minutes:S.set.min,time_zone:TZ},me.id);
-    if(!S.acts.length){S.acts=DEFAULT_ACTS.map(([name,kind],i)=>({id:uuid(),name,kind,sort:i}));S.acts.forEach(x=>upsert('activities',actRow(x)))}
+    if(!S.acts.length){
+      // First sign-in: add the starter activities. Fixed legacy ids (the old tracker's a1..a5) make this safe
+      // when two tabs or devices do it at once (e.g. the sign-in tab and the email-link tab), and let old backups match them.
+      const r=await sb.from('activities').upsert(DEFAULT_ACTS.map(([name,kind],i)=>({...actRow({id:uuid(),name,kind,sort:i}),legacy_id:'a'+(i+1)})),{onConflict:'user_id,legacy_id',ignoreDuplicates:true});
+      if(r.error)throw r.error;
+      const again=await sb.from('activities').select('*').order('sort_order').order('created_at');if(again.error)throw again.error;
+      S.acts=again.data.map(actFrom);
+    }
     S.loaded=true;cache();setSync('ok','Synced');render();
   }catch(e){console.error(e);setSync('bad','Can’t reach the database. Showing what this browser last saw.')}
   finally{pulling=false}
@@ -294,10 +301,23 @@ $('cfgSave').onclick=()=>{let url=$('cfgUrl').value.trim().replace(/\/+$/,''),ke
   LS.set('wh.sb.cfg',{url,key});boot()};
 $('cfgReset').onclick=()=>{if(config()?.fixed){$('authMsg').textContent='This site’s database is set in config.js.';return}LS.del('wh.sb.cfg');location.reload()};
 const here=()=>location.origin+location.pathname;
-$('authForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('email').value.trim();const m=$('authMsg');m.className='msg';m.textContent='Sending…';$('sendBtn').disabled=true;
+const authMsg=(t,bad)=>{const m=$('authMsg');m.className='msg'+(bad?' bad':'');m.textContent=t};
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('email').value.trim(),password=$('pw').value;
+  if(!password){authMsg('Type your password, or use the email link instead.',true);$('pw').focus();return}
+  authMsg('Signing in…');$('pwBtn').disabled=true;
+  const {error}=await sb.auth.signInWithPassword({email,password});$('pwBtn').disabled=false;
+  if(error){authMsg(/invalid login/i.test(error.message)?'That email and password don’t match. If you haven’t set a password yet, sign in with the email link and set one under Your data.':error.message,true);return}
+  LS.set('wh.email',email);$('pw').value=''});
+$('sendBtn').onclick=async()=>{const email=$('email').value.trim();if(!$('email').checkValidity()||!email){authMsg('Type your email first.',true);$('email').focus();return}
+  authMsg('Sending…');$('sendBtn').disabled=true;
   const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:here()}});$('sendBtn').disabled=false;
-  if(error){m.className='msg bad';m.textContent=error.message;return}
-  LS.set('wh.email',email);m.textContent='Check your email ('+email+') and open the link on this device. If the email shows a code, you can type it below instead.';$('codeForm').hidden=false});
+  if(error){authMsg(/rate limit/i.test(error.message)?'Too many sign-in emails were sent in the last hour. Sign in with your password instead, or try again later.':error.message,true);return}
+  LS.set('wh.email',email);authMsg('Check your email ('+email+') and open the link on this device. If the email shows a code, you can type it below instead.');$('codeForm').hidden=false};
+$('newPwBtn').onclick=async()=>{const pw=$('newPw').value,m=$('newPwMsg');
+  if(pw.length<8){m.textContent='Use at least 8 characters.';return}
+  $('newPwBtn').disabled=true;m.textContent='Saving…';
+  const {error}=await sb.auth.updateUser({password:pw});$('newPwBtn').disabled=false;
+  m.textContent=error?'Couldn’t set it: '+error.message:'Password set. Use it to sign in on your other devices.';if(!error)$('newPw').value=''};
 $('codeForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('authMsg');
   const {error}=await sb.auth.verifyOtp({email:$('email').value.trim()||LS.get('wh.email'),token:$('code').value.trim(),type:'email'});
   if(error){m.className='msg bad';m.textContent=error.message}});
