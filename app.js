@@ -27,7 +27,7 @@ let S=blank(),sb=null,me=null,histDays=14,toastTimer=0,channel=null;
 const K={w:'work',h:'hobby'},k1=v=>v==='hobby'?'h':'w';
 const actFrom=r=>({id:r.id,name:r.name,kind:k1(r.kind),gone:r.archived?1:0,sort:r.sort_order||0,lg:r.legacy_id||null});
 const sesFrom=r=>{const s={id:r.id,a:r.activity_id,s:Date.parse(r.started_at),e:Date.parse(r.ended_at),n:r.note||''};if(r.auto_stopped)s.auto=1;if(r.legacy_id)s.lg=r.legacy_id;return s};
-const runFrom=r=>r?{a:r.activity_id,start:Date.parse(r.started_at),dev:r.device_id||'',note:r.note||''}:null;
+const runFrom=r=>r?{a:r.activity_id,start:Date.parse(r.started_at),dev:r.device_id||'',note:r.note||'',paused:r.paused_at?Date.parse(r.paused_at):null,acc:+r.run_ms||0,carry:+r.carry_ms||0}:null;
 const actRow=a=>({id:a.id,user_id:me.id,name:a.name,kind:K[a.kind],archived:!!a.gone,sort_order:a.sort||0});
 const sesRow=s=>({id:s.id,user_id:me.id,activity_id:s.a,started_at:iso(s.s),ended_at:iso(s.e),note:(s.n||'').slice(0,140),auto_stopped:!!s.auto});
 
@@ -58,7 +58,7 @@ async function flush(){
         setSync('bad','Offline. Changes are kept here and will sync.');retryT=setTimeout(flush,15000);return;
       }
       outbox.shift();LS.set(ok(),outbox);
-      if(err){console.error(o,err);toast('A change could not be saved: '+(err.message||'error')+'. Reloading your data from the server.','OK',()=>{});pull()}
+      if(err){console.error(o,err);toast(/run_ms|carry_ms|paused_at/.test(err.message||'')?'Your database needs a one-time update for pause: run upgrade-pause.sql in Supabase, then reload.':'A change could not be saved: '+(err.message||'error')+'. Reloading your data from the server.','OK',()=>{});pull()}
     }
     setSync('ok','Synced');
   }finally{flushing=false}
@@ -112,7 +112,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- writes ---------- */
 const saveAct=a=>upsert('activities',actRow(a));
 const saveSes=s=>upsert('sessions',sesRow(s));
-const saveRun=()=>S.run?upsert('timers',{user_id:me.id,activity_id:S.run.a,started_at:iso(S.run.start),note:(S.run.note||'').slice(0,140),device_id:S.run.dev},me.id):remove('timers','user_id',me.id);
+const saveRun=()=>S.run?upsert('timers',{user_id:me.id,activity_id:S.run.a,started_at:iso(S.run.start),note:(S.run.note||'').slice(0,140),device_id:S.run.dev,paused_at:S.run.paused?iso(S.run.paused):null,run_ms:Math.round(S.run.acc||0),carry_ms:Math.round(S.run.carry||0)},me.id):remove('timers','user_id',me.id);
 const saveSet=()=>upsert('settings',{user_id:me.id,auto_stop:S.set.auto,auto_stop_minutes:S.set.min,time_zone:TZ},me.id);
 
 /* ---------- model ---------- */
@@ -120,38 +120,57 @@ const act=id=>S.acts.find(a=>a.id===id)||{id,name:'Removed activity',kind:'w'};
 const allSessions=()=>S.ss;
 function addSession(s){S.ss.push(s);saveSes(s)}
 function removeSession(id){const i=S.ss.findIndex(s=>s.id===id);if(i<0)return;const [s]=S.ss.splice(i,1);remove('sessions','id',id);return s}
-function start(aid){const now=Date.now();if(S.run){if(S.run.a===aid)return;stop(now,'switch')}S.run={a:aid,start:now,dev:DEV,note:$('note').value.trim()};beat(now);saveRun();render()}
+// A run is one stretch on one activity. Play starts or resumes it, Pause saves the part worked so far
+// as a session (paused time never counts), Stop saves the last part and ends the run.
+// Timer row: started_at = start of the current part, paused_at = set while paused,
+// run_ms = time already saved in this run, carry_ms = a part under a minute kept until resume.
+let sel=LS.get('wh.sel');
+const noteNow=r=>($('note').value.trim()||r.note||'').slice(0,140);
+const elapsed=r=>r?(r.acc||0)+(r.paused?(r.carry||0):Date.now()-r.start):0;
+function newRun(aid,now){S.run={a:aid,start:now,dev:DEV,note:$('note').value.trim(),paused:null,acc:0,carry:0};beat(now)}
+function play(){
+  const now=Date.now(),r=S.run,want=sel&&S.acts.some(a=>a.id===sel&&!a.gone)?sel:r?.a;
+  if(!want){toast('Pick an activity first, then press play.','OK',()=>{});return}
+  if(!r)newRun(want,now);
+  else if(r.a!==want){stop(now,'switch');newRun(want,now)}
+  else if(r.paused){r.start=now-(r.carry||0);r.carry=0;r.paused=null;r.dev=DEV;beat(now)}
+  else return;
+  saveRun();render()}
+function pause(){
+  const r=S.run;if(!r||r.paused)return;const now=Date.now(),seg=now-r.start;
+  if(seg>=MIN){addSession({id:uuid(),a:r.a,s:r.start,e:now,n:noteNow(r)});r.acc=(r.acc||0)+seg;r.carry=0}else r.carry=seg;
+  r.paused=now;r.note=noteNow(r);saveRun();render()}
 function stop(end,why){const r=S.run;if(!r)return null;S.run=null;let s=null;
-  if(end-r.start>=MIN){s={id:uuid(),a:r.a,s:r.start,e:end,n:($('note').value.trim()||r.note||'').slice(0,140)};if(why==='sleep')s.auto=1;addSession(s)}
+  if(!r.paused&&end-r.start>=MIN){s={id:uuid(),a:r.a,s:r.start,e:end,n:noteNow(r)};if(why==='sleep')s.auto=1;addSession(s)}
   if(why!=='switch')$('note').value='';saveRun();render();return s}
 
 /* ---------- auto-stop: heartbeat + gap detection ---------- */
-function beat(t){if(S.run&&S.run.dev===DEV)LS.set('wh.beat',{s:S.run.start,t:t||Date.now()})}
+function beat(t){if(S.run&&!S.run.paused&&S.run.dev===DEV)LS.set('wh.beat',{s:S.run.start,t:t||Date.now()})}
 function check(){
-  const r=S.run;if(!r||r.dev!==DEV)return;const now=Date.now();const b=LS.get('wh.beat');
+  const r=S.run;if(!r||r.paused||r.dev!==DEV)return;const now=Date.now();const b=LS.get('wh.beat');
   if(!b||b.s!==r.start){beat(now);return}
   const gap=now-b.t;
   if(S.set.auto&&gap>S.set.min*MIN){
     const s=stop(Math.max(b.t,r.start),'sleep');
-    toast('Timer stopped at '+tfmt(Math.max(b.t,r.start))+'. Your laptop was asleep or this page was closed for '+hm(gap)+'.','I was still working',()=>{if(s)removeSession(s.id);S.run={a:r.a,start:r.start,dev:DEV,note:r.note};beat();saveRun();render()});
+    toast('Timer stopped at '+tfmt(Math.max(b.t,r.start))+'. Your laptop was asleep or this page was closed for '+hm(gap)+'.','I was still working',()=>{if(s)removeSession(s.id);S.run={...r,dev:DEV};beat();saveRun();render()});
   }else if(gap>5000)beat(now);
 }
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),5000)'],{type:'text/javascript'})));w.onmessage=()=>{if(me)check()}}catch(e){}
 setInterval(()=>{if(me){check();tick()}},1000);
 ['pageshow','focus','resume'].forEach(ev=>addEventListener(ev,()=>{if(me){check();render()}}));
 document.addEventListener('visibilitychange',()=>{if(me){check();render()}});
-['pagehide','freeze','blur'].forEach(ev=>addEventListener(ev,()=>{if(S.run&&S.run.dev===DEV){const b=LS.get('wh.beat');if(b&&b.s===S.run.start&&Date.now()-b.t<=S.set.min*MIN)beat()}}));
+['pagehide','freeze','blur'].forEach(ev=>addEventListener(ev,()=>{if(S.run&&!S.run.paused&&S.run.dev===DEV){const b=LS.get('wh.beat');if(b&&b.s===S.run.start&&Date.now()-b.t<=S.set.min*MIN)beat()}}));
 
 /* ---------- derived numbers ---------- */
 function perDay(){const m={};const add=(a,s,e)=>{const k=act(a).kind;let t=s;while(t<e){const nd=addDays(sod(t),1);const seg=Math.min(e,nd)-t;const dk=dkey(t);(m[dk]=m[dk]||{w:0,h:0})[k]+=seg;t=nd}};
-  allSessions().forEach(x=>add(x.a,x.s,x.e));if(S.run)add(S.run.a,S.run.start,Date.now());return m}
+  allSessions().forEach(x=>add(x.a,x.s,x.e));if(S.run&&!S.run.paused)add(S.run.a,S.run.start,Date.now());return m}
 function streak(m,k){let t=sod(Date.now());if(!(m[dkey(t)]?.[k]>0))t=addDays(t,-1);let n=0;while(m[dkey(t)]?.[k]>0){n++;t=addDays(t,-1)}return n}
 function sumRange(m,from,to){const r={w:0,h:0,dw:0,dh:0};for(let t=from;t<to;t=addDays(t,1)){const v=m[dkey(t)];if(v){r.w+=v.w;r.h+=v.h;if(v.w>0)r.dw++;if(v.h>0)r.dh++}}return r}
 
 /* ---------- render ---------- */
 function tick(){
-  const r=S.run;const el=r?Date.now()-r.start:0;$('clock').textContent=clk(el);
-  document.title=r?clk(el)+' '+act(r.a).name:'Hourglass';
+  const r=S.run;const el=elapsed(r);$('clock').textContent=clk(el);
+  document.title=r?(r.paused?'Paused ':'')+clk(el)+' '+act(r.a).name:'Hourglass';
   const m=perDay(),t=m[dkey(Date.now())]||{w:0,h:0};
   $('today').innerHTML=`<div class="fig1"><b class="k-w">${hm(t.w)}</b><span>work today</span></div><div class="fig1"><b class="k-h">${hm(t.h)}</b><span>hobby today</span></div>`;
   if(Date.now()%60000<1000)renderSlow();
@@ -159,13 +178,23 @@ function tick(){
 function render(){
   if(!me)return;
   const r=S.run;const a=r&&act(r.a);
-  $('band').className='band '+(r?a.kind:'');
-  $('nowLabel').textContent=r?(a.kind==='w'?'Working on ':'Hobby time: ')+a.name+(r.dev!==DEV?' (started on another device)':'')+', since '+tfmt(r.start):S.loaded||S.acts.length?'Nothing running. Pick an activity to start the clock.':'Loading your history…';
-  $('stopBtn').hidden=!r;
+  if(sel&&!S.acts.some(x=>x.id===sel&&!x.gone))sel=null;
+  if(!sel&&r)sel=r.a;
+  const sa=sel&&act(sel),running=r&&!r.paused,same=r&&sel===r.a;
+  $('band').className='band '+(r?a.kind:'')+(r&&r.paused?' paused':'');
+  $('nowLabel').textContent=r?(r.paused?'Paused: ':a.kind==='w'?'Working on ':'Hobby time: ')+a.name+(r.dev!==DEV?' (on another device)':'')+(r.paused?'':', since '+tfmt(r.start))+(!same?'. Press play to switch to '+sa.name+'.':'')
+    :sa?sa.name+' selected. Press play to start.':S.loaded||S.acts.length?'Pick an activity, then press play.':'Loading your history…';
+  $('clock').classList.toggle('paused',!!(r&&r.paused));
+  $('pausedTag').hidden=!(r&&r.paused);
+  const pb=$('playBtn'),showPause=running&&same;
+  pb.innerHTML=showPause?ICON.pause:ICON.play;pb.setAttribute('aria-label',showPause?'Pause':r&&!same?'Switch to '+(sa?sa.name:'activity'):r?'Resume':'Start');
+  $('playCap').textContent=showPause?'Pause':r&&!same?'Switch':r?'Resume':'Start';
+  pb.disabled=!sa&&!r;$('ctrls').dataset.kind=(showPause||(r&&same)?a.kind:sa?sa.kind:'')||'';
+  $('stopBtn').disabled=!r;
   if(r&&document.activeElement!==$('note')&&!$('note').value)$('note').value=r.note||'';
   $('autoLine').textContent=!S.set.auto?'Auto-stop is off.':r&&r.dev!==DEV?'Auto-stop is watched by the device that started this timer.':'Auto-stop is on: if the laptop sleeps or this page is closed for over '+S.set.min+' minutes, the session ends when it went to sleep.';
   const vis=S.acts.filter(x=>!x.gone);
-  $('picks').innerHTML=[['w','Work'],['h','Hobby']].map(([k,l])=>`<h3>${l}</h3><div class="chips">${vis.filter(x=>x.kind===k).map(x=>`<button class="chip${r&&r.a===x.id?' on':''}" data-start="${esc(x.id)}" aria-pressed="${!!(r&&r.a===x.id)}"><i class="dot-${k}"></i>${esc(x.name)}</button>`).join('')||'<span class="small">No activities yet. Add one below.</span>'}</div>`).join('');
+  $('picks').innerHTML=[['w','Work'],['h','Hobby']].map(([k,l])=>`<h3>${l}</h3><div class="chips">${vis.filter(x=>x.kind===k).map(x=>`<button class="chip${sel===x.id?' sel':''}${r&&r.a===x.id?(r.paused?' psd':' on'):''}" data-start="${esc(x.id)}" aria-pressed="${sel===x.id}"><i class="dot-${k}"></i>${esc(x.name)}</button>`).join('')||'<span class="small">No activities yet. Add one below.</span>'}</div>`).join('');
   if(!$('acts').contains(document.activeElement))
     $('acts').innerHTML=vis.map(x=>`<div class="act"><input value="${esc(x.name)}" data-rename="${esc(x.id)}" aria-label="Activity name" maxlength="40"><select data-kind="${esc(x.id)}" aria-label="Kind"><option value="w"${x.kind==='w'?' selected':''}>Work</option><option value="h"${x.kind==='h'?' selected':''}>Hobby</option></select><button data-gone="${esc(x.id)}">Remove</button></div>`).join('');
   $('autoOn').checked=S.set.auto;$('autoMin').value=String(S.set.min);
@@ -279,13 +308,17 @@ $('tX').onclick=hideToast;
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!me)return;
-  if(b.dataset.start)start(b.dataset.start);
+  if(b.dataset.start){sel=b.dataset.start;LS.set('wh.sel',sel);render()}
   else if(b.dataset.edit){const s=allSessions().find(x=>x.id===b.dataset.edit);if(s)openDlg(s)}
   else if(b.dataset.gone){const a=S.acts.find(x=>x.id===b.dataset.gone);if(!a)return;if(S.run&&S.run.a===a.id)stop(Date.now(),'manual');a.gone=1;saveAct(a);render();toast(a.name+' removed. Its past sessions stay in your history.','Undo',()=>{a.gone=0;saveAct(a);render()})}});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.rename){const a=S.acts.find(x=>x.id===t.dataset.rename);const v=t.value.trim();if(a&&v){a.name=v.slice(0,40);saveAct(a);render()}}
   if(t.dataset.kind){const a=S.acts.find(x=>x.id===t.dataset.kind);if(a){a.kind=t.value;saveAct(a);render()}}});
 $('stopBtn').onclick=()=>stop(Date.now(),'manual');
+const ICON={play:'<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4a1 1 0 0 0 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.6" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.6" fill="currentColor"/></svg>'};
+$('playBtn').onclick=()=>{const r=S.run;if(r&&!r.paused&&(!sel||sel===r.a))pause();else play()};
+document.addEventListener('keydown',e=>{if(e.code!=='Space'||!me||e.target.closest('input,textarea,select,button,dialog'))return;e.preventDefault();$('playBtn').click()});
 let noteT=0;$('note').addEventListener('input',()=>{if(!S.run)return;clearTimeout(noteT);noteT=setTimeout(()=>{if(!S.run)return;S.run.note=$('note').value.trim().slice(0,140);saveRun()},1200)});
 $('newAdd').onclick=()=>{const n=$('newName').value.trim();if(!n){$('newName').focus();return}const a={id:uuid(),name:n.slice(0,40),kind:$('newKind').value,sort:S.acts.length};S.acts.push(a);saveAct(a);$('newName').value='';render()};
 $('newName').addEventListener('keydown',e=>{if(e.key==='Enter')$('newAdd').click()});

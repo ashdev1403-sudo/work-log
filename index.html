@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfaff">
 <title>Hourglass</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Hourglass">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
 <style>
@@ -126,6 +130,32 @@ dialog{border-radius:24px}
 #toast button{background:#fff;color:var(--ink);border-color:#fff}
 .k-w{color:#2f9c74}.k-h{color:#d9628a}
 .warn{background:#fff3d6;border:1.5px solid #f3d58a;border-radius:18px;padding:14px 18px;margin:0 0 14px;max-width:80ch}
+/* timer controls */
+h1{display:flex;align-items:center;gap:.3em}
+h1 .logo{width:1.05em;height:1.05em;flex:none}
+.ctrls{display:flex;align-items:flex-start;gap:18px;margin-top:18px;flex-wrap:wrap;--g1:#a995f8;--g2:#7c69e4}
+.ctrls[data-kind=w]{--g1:#79dbb1;--g2:#3aa883}
+.ctrls[data-kind=h]{--g1:#f7b0c7;--g2:#df6f96}
+.cwrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.cap{font-size:13px;color:var(--mute);font-weight:500}
+.cbtn{width:62px;height:62px;border-radius:50%;padding:0;display:grid;place-items:center;border:0;background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(46,42,69,.08),0 8px 22px rgba(124,105,228,.16);transition:transform .15s,box-shadow .15s,opacity .2s}
+.cbtn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 2px 4px rgba(46,42,69,.08),0 12px 26px rgba(124,105,228,.22);background:#fff}
+.cbtn:active:not(:disabled){transform:scale(.95)}
+.cbtn:disabled{opacity:.4;cursor:default;box-shadow:none}
+.cbtn.play{width:76px;height:76px;color:#fff;background:linear-gradient(150deg,var(--g1),var(--g2))}
+.cbtn.play:hover:not(:disabled){background:linear-gradient(150deg,var(--g1),var(--g2))}
+.cbtn.play svg{margin-left:0}
+.ptag{align-self:center;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.8);border-radius:999px;padding:7px 14px;font-weight:600;font-size:15px;animation:breathe 2.4s ease-in-out infinite}
+.ptag i{width:9px;height:9px;border-radius:50%;background:#f0b84a}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.45}}
+.clock{transition:opacity .3s}
+.clock.paused{opacity:.45}
+.band.paused{filter:saturate(.75)}
+.chip.sel{box-shadow:0 0 0 2px var(--ink);background:#fff}
+.chip.psd{background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.chip.psd i{animation:breathe 2.4s ease-in-out infinite}
+.chip.on,.chip.on.sel{background:var(--ink);color:#fff;box-shadow:none}
+@media(prefers-reduced-motion:reduce){.ptag,.chip.psd i{animation:none}.cbtn{transition:none}}
 /* month calendar */
 .calcard{position:relative}
 .calhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -192,7 +222,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div class="wrap">
   <header>
     <div>
-      <h1>Hourglass</h1>
+      <h1><img class="logo" src="icon.svg" alt="">Hourglass</h1>
       <div class="who" id="who" hidden><span id="whoEmail"></span><span class="sync" id="sync"><i></i><span id="syncTxt">Synced</span></span><button class="link" id="outBtn">Sign out</button></div>
     </div>
     <div class="today" id="today"></div>
@@ -232,9 +262,11 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
     <div>
       <div class="now" id="nowLabel">Nothing running</div>
       <div class="clock" id="clock">0:00:00</div>
-      <div class="row">
-        <input class="note" id="note" placeholder="What are you doing? (optional)" maxlength="140">
-        <button class="big" id="stopBtn" hidden>Stop</button>
+      <input class="note" id="note" placeholder="What are you doing? (optional)" maxlength="140" style="width:100%">
+      <div class="ctrls" id="ctrls">
+        <span class="cwrap"><button class="cbtn play" id="playBtn" aria-label="Start"></button><span class="cap" id="playCap">Start</span></span>
+        <span class="cwrap"><button class="cbtn stop" id="stopBtn" aria-label="Stop and save"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/></svg></button><span class="cap">Stop</span></span>
+        <span class="ptag" id="pausedTag" hidden><i></i>Paused</span>
       </div>
       <div class="auto" id="autoLine"></div>
     </div>
