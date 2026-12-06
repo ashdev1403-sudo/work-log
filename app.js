@@ -358,7 +358,7 @@ function loadYT(){
 }
 function syncMusic(){
   const want=!!(MU.on&&S.run&&!S.run.paused&&mine());
-  $('mState').textContent=!MU.on?'off':want?'playing':'waits for play';
+  $('mState').textContent=!MU.on?'':want?' · playing':' · plays with timer';
   if(!ytReady||want===ytWant)return;ytWant=want;
   try{want?yt.playVideo():yt.pauseVideo()}catch(e){}
 }
