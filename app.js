@@ -344,30 +344,48 @@ $('pomoBtn').onclick=async()=>{PS.on=!PS.on;savePS();
 for(const k of ['focus','short','long','every']){const el=$('p_'+k);el.value=PS[k];el.onchange=()=>{const v=Math.round(+el.value);if(v>0){PS[k]=v;savePS();render();tick()}else el.value=PS[k]}}
 
 /* ---------- lofi music (YouTube player that follows the timer) ---------- */
-const MU=Object.assign({on:false,vol:40,id:'jfKfPfyJRdk'},LS.get('wh.music'));
+const YT_DEFAULT='rFZHOHl-L8A';
+const MU=Object.assign({on:false,vol:40,id:YT_DEFAULT,ch:null},LS.get('wh.music'));
+if(MU.id==='jfKfPfyJRdk'&&!MU.ch)MU.id=YT_DEFAULT; // earlier default
 const saveMU=()=>LS.set('wh.music',MU);
 let yt=null,ytReady=false,ytWant=null;
-const ytId=t=>{t=String(t||'').trim();const m=t.match(/(?:v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(t)?t:null};
+// Accepts watch?v=, youtu.be/, /live/, /embed/, /shorts/ links, a bare video id,
+// or a channel link (youtube.com/channel/UC...) which always plays that channel's current live stream.
+function parseYT(t){t=String(t||'').trim();
+  const c=t.match(/youtube\.com\/channel\/(UC[\w-]{22})/);if(c)return {ch:c[1]};
+  const m=t.match(/(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})(?![\w-])/);if(m)return {id:m[1]};
+  return /^[\w-]{11}$/.test(t)?{id:t}:null}
+const mMsg=t=>$('mMsg').textContent=t;
+const srcLabel=()=>MU.ch?'Following the channel’s live stream.':MU.id===YT_DEFAULT?'Your default stream.':'Your pasted video.';
 function loadYT(){
   if(yt)return;
-  const mk=()=>{yt=new YT.Player('ytBox',{videoId:MU.id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},
-    events:{onReady:()=>{ytReady=true;yt.setVolume(MU.vol);ytWant=null;syncMusic()},
-            onError:()=>{$('mMsg').textContent='That video can’t be played here. Try another link.'}}})};
+  const events={onReady:()=>{ytReady=true;yt.setVolume(MU.vol);ytWant=null;syncMusic()},
+    onStateChange:e=>{if(e.data===0)mMsg('This stream has ended. Paste today’s link above to keep listening.')},
+    onError:()=>mMsg(MU.ch?'That channel isn’t live right now. Paste a video link instead.':'This stream has ended or can’t play here. Paste today’s link above.')};
+  const mk=()=>{
+    if(MU.ch){$('ybox').innerHTML=`<iframe id="ytFrame" title="Music" allow="autoplay; encrypted-media" src="https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(MU.ch)}&enablejsapi=1&playsinline=1&origin=${encodeURIComponent(location.origin)}"></iframe>`;yt=new YT.Player('ytFrame',{events})}
+    else yt=new YT.Player('ytBox',{videoId:MU.id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events});
+    mMsg(srcLabel())};
   if(window.YT&&YT.Player)return mk();
-  window.onYouTubeIframeAPIReady=mk;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);
+  window.onYouTubeIframeAPIReady=mk;if(!document.getElementById('ytApi')){const sc=document.createElement('script');sc.id='ytApi';sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)}
 }
+function rebuildYT(){if(yt){try{yt.destroy()}catch(e){}}yt=null;ytReady=false;ytWant=null;$('ybox').innerHTML='<div id="ytBox"></div>';if(MU.on)loadYT()}
 function syncMusic(){
   const want=!!(MU.on&&S.run&&!S.run.paused&&mine());
   $('mState').textContent=!MU.on?'':want?' · playing':' · plays with timer';
   if(!ytReady||want===ytWant)return;ytWant=want;
   try{want?yt.playVideo():yt.pauseVideo()}catch(e){}
 }
-function drawMusic(){$('music').classList.toggle('on',MU.on);$('mBody').hidden=!MU.on;$('mToggle').setAttribute('aria-pressed',String(MU.on));$('mVol').value=MU.vol}
-$('mToggle').onclick=()=>{MU.on=!MU.on;saveMU();drawMusic();if(MU.on)loadYT();else if(ytReady){ytWant=null}syncMusic()};
+function drawMusic(){$('music').classList.toggle('on',MU.on);$('mBody').hidden=!MU.on;$('mToggle').setAttribute('aria-pressed',String(MU.on));$('mVol').value=MU.vol;$('mReset').hidden=MU.id===YT_DEFAULT&&!MU.ch}
+$('mToggle').onclick=()=>{MU.on=!MU.on;saveMU();drawMusic();if(MU.on)loadYT();else ytWant=null;syncMusic()};
 $('mVol').oninput=()=>{MU.vol=+$('mVol').value;saveMU();if(ytReady)yt.setVolume(MU.vol)};
-$('mSet').onclick=()=>{const id=ytId($('mLink').value);if(!id){$('mMsg').textContent='Paste a YouTube link (watch, live or youtu.be).';return}
-  MU.id=id;saveMU();$('mMsg').textContent='';$('mLink').value='';if(ytReady){ytWant=null;yt.cueVideoById(id);setTimeout(syncMusic,300)}};
-$('mReset').onclick=()=>{MU.id='jfKfPfyJRdk';saveMU();if(ytReady){ytWant=null;yt.cueVideoById(MU.id);setTimeout(syncMusic,300)}$('mMsg').textContent='Back to lofi hip hop radio.'};
+function useLink(){const v=parseYT($('mLink').value);
+  if(!v){mMsg('That doesn’t look like a YouTube link. Copy it from the address bar or Share > Copy link.');return}
+  if(v.ch){MU.ch=v.ch}else{MU.ch=null;MU.id=v.id}saveMU();$('mLink').value='';drawMusic();rebuildYT()}
+$('mSet').onclick=useLink;
+$('mLink').addEventListener('keydown',e=>{if(e.key==='Enter')useLink()});
+$('mLink').addEventListener('paste',()=>setTimeout(()=>{if(parseYT($('mLink').value))useLink()},0));
+$('mReset').onclick=()=>{MU.id=YT_DEFAULT;MU.ch=null;saveMU();drawMusic();rebuildYT()};
 drawMusic();if(MU.on)loadYT();
 
 const days=n=>n+(n===1?' day':' days');

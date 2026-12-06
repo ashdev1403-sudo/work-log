@@ -249,7 +249,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div class="wrap">
   <header>
     <div>
-      <h1><img class="logo" src="icon.svg?v=2026-12-06-6" alt="">Hourglass</h1>
+      <h1><img class="logo" src="icon.svg?v=2026-12-06-7" alt="">Hourglass</h1>
       <div class="who" id="who" hidden><span id="whoEmail"></span><span class="sync" id="sync"><i></i><span id="syncTxt">Synced</span></span><button class="link" id="outBtn">Sign out</button></div>
     </div>
     <div class="today" id="today"></div>
@@ -298,10 +298,10 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
       </div>
       <div class="opts"><button class="opt" id="pomoBtn" aria-pressed="false" title="Pomodoro: focus rounds with breaks"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9.5v4l2.5 1.6M9.5 3.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>Pomodoro</button><button class="opt" id="soundBtn" aria-pressed="true"></button><button class="opt" id="mToggle" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/></svg>Lofi<span class="mstate" id="mState"></span></button></div>
       <div class="music" id="music"><div class="mbody" id="mBody" hidden>
-    <div class="ybox"><div id="ytBox"></div></div>
+    <div class="ybox" id="ybox"><div id="ytBox"></div></div>
     <label class="mrow"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor"/></svg><input type="range" id="mVol" min="0" max="100" aria-label="Music volume"></label>
-    <div class="mrow"><input id="mLink" placeholder="Paste a YouTube link" aria-label="YouTube link"><button id="mSet">Use</button></div>
-    <div class="mrow small"><span id="mMsg">Plays while the timer runs.</span><button class="link" id="mReset">Default</button></div>
+    <div class="mrow"><input id="mLink" placeholder="Paste a YouTube or channel link" aria-label="YouTube link"><button id="mSet">Use</button></div>
+    <div class="mrow small"><span id="mMsg">Plays while the timer runs.</span><button class="link" id="mReset">Back to default</button></div>
   </div></div>
       <div class="auto" id="autoLine"></div>
     </div>
@@ -408,7 +408,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div id="toast" role="status"><span id="tMsg"></span><span class="row"><button id="tAct"></button><button class="x" id="tX" aria-label="Dismiss">Dismiss</button></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=2026-12-06-6"></script>
-<script src="app.js?v=2026-12-06-6"></script>
+<script src="config.js?v=2026-12-06-7"></script>
+<script src="app.js?v=2026-12-06-7"></script>
 </body>
 </html>
