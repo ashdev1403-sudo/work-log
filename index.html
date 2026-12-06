@@ -156,6 +156,21 @@ h1 .logo{width:1.05em;height:1.05em;flex:none}
 .chip.psd i{animation:breathe 2.4s ease-in-out infinite}
 .chip.on,.chip.on.sel{background:var(--ink);color:#fff;box-shadow:none}
 @media(prefers-reduced-motion:reduce){.ptag,.chip.psd i{animation:none}.cbtn{transition:none}}
+/* top navigation and pages */
+.topnav{position:sticky;top:0;z-index:20;background:rgba(252,250,255,.86);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.navin{display:flex;align-items:center;gap:10px 20px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;margin-right:auto}
+.brand h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.brand .logo{width:34px;height:34px}
+.navlinks{display:flex;gap:4px;background:var(--panel);border-radius:999px;padding:3px}
+.navlinks a{padding:7px 16px;border-radius:999px;color:var(--mute);text-decoration:none;font-weight:500;font-size:15px}
+.navlinks a:hover{color:var(--ink)}
+.navlinks a[aria-current=page]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(46,42,69,.12)}
+.who{font-size:14px}
+.todayrow{display:flex;justify-content:flex-end;padding-block:16px 4px}
+.ptitle{font-size:clamp(26px,3.5vw,34px);margin:26px 0 0}
+.ainfo{cursor:help;color:var(--mute);border-radius:999px;background:transparent}
+@media(max-width:700px){.who .email{display:none}.navin{gap:8px 12px}.brand h1{font-size:20px}.navlinks{order:3;width:100%;justify-content:center}.navlinks a{flex:1;text-align:center}.todayrow{justify-content:flex-start}}
 /* options, pomodoro, music */
 .opts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
 .opt{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 14px;font-size:13px;font-weight:500;border:0;background:rgba(255,255,255,.55);color:var(--mute)}
@@ -225,7 +240,7 @@ h1 .logo{width:1.05em;height:1.05em;flex:none}
 .scale i{width:12px;height:12px;border-radius:3px;background:var(--cell);display:inline-block}
 .scale i:first-child{margin-left:4px}.scale i:last-child{margin-right:4px}
 .bh{margin-top:26px}
-#tip{position:fixed;z-index:10;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,calc(-100% - 8px));box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#tip{position:fixed;z-index:10;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;white-space:normal;width:max-content;max-width:min(320px,90vw);text-align:center;transform:translate(-50%,calc(-100% - 8px));box-shadow:0 4px 14px rgba(0,0,0,.2)}
 @media(max-width:820px){.timer,.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.ses{grid-template-columns:minmax(0,1fr) auto}.ses .tm{grid-column:1/-1;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.band{transition:none}}
@@ -246,15 +261,13 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1><img class="logo" src="icon.svg?v=2026-12-06-7" alt="">Hourglass</h1>
-      <div class="who" id="who" hidden><span id="whoEmail"></span><span class="sync" id="sync"><i></i><span id="syncTxt">Synced</span></span><button class="link" id="outBtn">Sign out</button></div>
-    </div>
-    <div class="today" id="today"></div>
-  </header>
-</div>
+<nav class="topnav" aria-label="Main">
+  <div class="wrap navin">
+    <a class="brand" href="#/"><img class="logo" src="icon.svg?v=2026-12-06-8" alt=""><h1>Hourglass</h1></a>
+    <div class="navlinks" id="navLinks" hidden><a href="#/" data-nav="tracker">Tracker</a><a href="#/settings" data-nav="settings">Settings</a></div>
+    <div class="who" id="who" hidden><span class="sync" id="sync" title="Sync status"><i></i><span id="syncTxt">Synced</span></span><span class="email" id="whoEmail"></span><button class="link" id="outBtn">Sign out</button></div>
+  </div>
+</nav>
 
 <!-- first run: where is the database -->
 <div class="wrap" id="cfgView" hidden>
@@ -284,6 +297,8 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 </div>
 
 <div id="appView" hidden>
+<div id="pageTracker">
+<div class="wrap todayrow"><div class="today" id="today"></div></div>
 <section class="band" id="band">
   <div class="wrap timer">
     <div>
@@ -296,14 +311,13 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
         <span class="cwrap" hidden><button class="cbtn stop" id="stopBtn" aria-label="Stop and save"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/></svg></button></span>
         <span class="ptag" id="pausedTag" hidden><i></i>Paused</span>
       </div>
-      <div class="opts"><button class="opt" id="pomoBtn" aria-pressed="false" title="Pomodoro: focus rounds with breaks"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9.5v4l2.5 1.6M9.5 3.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>Pomodoro</button><button class="opt" id="soundBtn" aria-pressed="true"></button><button class="opt" id="mToggle" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/></svg>Lofi<span class="mstate" id="mState"></span></button></div>
+      <div class="opts"><button class="opt" id="pomoBtn" aria-pressed="false" title="Pomodoro: focus rounds with breaks"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9.5v4l2.5 1.6M9.5 3.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>Pomodoro</button><button class="opt" id="soundBtn" aria-pressed="true"></button><span class="opt ainfo" id="autoLine" tabindex="0" role="note"></span><button class="opt" id="mToggle" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/></svg>Lofi<span class="mstate" id="mState"></span></button></div>
       <div class="music" id="music"><div class="mbody" id="mBody" hidden>
     <div class="ybox" id="ybox"><div id="ytBox"></div></div>
     <label class="mrow"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor"/></svg><input type="range" id="mVol" min="0" max="100" aria-label="Music volume"></label>
     <div class="mrow"><input id="mLink" placeholder="Paste a YouTube or channel link" aria-label="YouTube link"><button id="mSet">Use</button></div>
     <div class="mrow small"><span id="mMsg">Plays while the timer runs.</span><button class="link" id="mReset">Back to default</button></div>
   </div></div>
-      <div class="auto" id="autoLine"></div>
     </div>
     <div class="picks" id="picks"></div>
   </div>
@@ -344,6 +358,10 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
   <button class="link" id="moreBtn" hidden>Show older days</button>
 </div>
 
+</div>
+
+<div id="pageSettings" hidden>
+<div class="wrap"><h2 class="ptitle">Settings</h2></div>
 <div class="wrap setup">
   <div class="set">
     <h2>Activities</h2>
@@ -372,11 +390,16 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
     <p class="small">A web page can't see the lid close, but it stops ticking while the laptop sleeps. This page records a heartbeat every few seconds; when it wakes and finds a gap longer than this, it ends the session at the last heartbeat, so the sleep isn't counted. You get a button to undo it if you were actually still working. Only the device that started the timer does this.</p>
   </div>
   <div class="set">
-    <h2>Your data</h2>
+    <h2>Sounds and music</h2>
+    <label><input type="checkbox" id="setSound" style="min-height:0;width:18px;height:18px;vertical-align:-3px;margin-right:8px">Play soft sounds for play, pause, stop and Pomodoro</label>
+    <label for="setLink">Lofi stream</label>
+    <div class="row"><input id="setLink" placeholder="Paste a YouTube or channel link" style="flex:1 1 200px"><button id="setLinkBtn">Use</button></div>
+    <p class="small" style="margin:6px 0 0"><span id="setLinkNow"></span> <button class="link" id="setLinkReset" style="padding:0 4px;min-height:0">Back to default</button></p>
+    <p class="small">Turn music on or off with the <b>Lofi</b> button under the timer. It plays only while the timer runs.</p>
+  </div>
+  <div class="set">
+    <h2>Backups and import</h2>
     <p class="small" id="dataLine">Saved in your Supabase database and synced to every device you sign in on.</p>
-    <label for="newPw">Password for signing in</label>
-    <div class="row"><input type="password" id="newPw" autocomplete="new-password" placeholder="New password (8+ characters)" style="flex:1 1 200px"><button id="newPwBtn">Set password</button></div>
-    <p class="small" id="newPwMsg" style="margin:6px 0 14px"></p>
     <div class="row"><button id="cpJson">Copy backup (JSON)</button><button id="cpCsv">Copy as CSV</button></div>
     <label for="imp">Bring in history from the old tracker</label>
     <p class="small" style="margin:0 0 6px">In the old tracker, press <b>Copy backup (JSON)</b> and paste it here, or choose a saved backup file. Sessions you already brought in are skipped, so it's safe to do twice.</p>
@@ -384,6 +407,15 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
     <textarea id="imp" placeholder="…or paste a JSON backup here" style="margin-top:8px"></textarea>
     <div class="row" style="margin-top:8px"><button id="impBtn">Import</button><span class="small" id="impMsg"></span></div>
   </div>
+  <div class="set">
+    <h2>Account</h2>
+    <p class="small" style="margin-top:0">Signed in as <b id="accEmail"></b>.</p>
+    <label for="newPw">Password for signing in</label>
+    <div class="row"><input type="password" id="newPw" autocomplete="new-password" placeholder="New password (8+ characters)" style="flex:1 1 200px"><button id="newPwBtn">Set password</button></div>
+    <p class="small" id="newPwMsg" style="margin:6px 0 14px"></p>
+    <button id="outBtn2">Sign out</button>
+  </div>
+</div>
 </div>
 </div>
 
@@ -408,7 +440,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div id="toast" role="status"><span id="tMsg"></span><span class="row"><button id="tAct"></button><button class="x" id="tX" aria-label="Dismiss">Dismiss</button></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=2026-12-06-7"></script>
-<script src="app.js?v=2026-12-06-7"></script>
+<script src="config.js?v=2026-12-06-8"></script>
+<script src="app.js?v=2026-12-06-8"></script>
 </body>
 </html>

@@ -197,7 +197,8 @@ function render(){
   $('stopBtn').closest('.cwrap').hidden=!r;
   syncMusic();
   if(r&&document.activeElement!==$('note')&&!$('note').value)$('note').value=r.note||'';
-  $('autoLine').textContent=!S.set.auto?'Auto-stop is off.':r&&r.dev!==DEV?'Auto-stop is watched by the device that started this timer.':'Auto-stop is on: if the laptop sleeps or this page is closed for over '+S.set.min+' minutes, the session ends when it went to sleep.';
+  {const al=$('autoLine'),rr=S.run;al.textContent='ⓘ Auto-stop '+(S.set.auto?S.set.min+' min':'off');
+   al.dataset.tip=!S.set.auto?'Auto-stop is off. Turn it on in Settings.':rr&&rr.dev!==DEV?'Auto-stop is watched by the device that started this timer.':'If the laptop sleeps or this page is closed for over '+S.set.min+' minutes, the session ends when it went to sleep. Change it in Settings.'}
   const vis=S.acts.filter(x=>!x.gone);
   $('picks').innerHTML=[['w','Work'],['h','Hobby']].map(([k,l])=>`<h3>${l}</h3><div class="chips">${vis.filter(x=>x.kind===k).map(x=>`<button class="chip${sel===x.id?' sel':''}${r&&r.a===x.id?(r.paused?' psd':' on'):''}" data-start="${esc(x.id)}" aria-pressed="${sel===x.id}"><i class="dot-${k}"></i>${esc(x.name)}</button>`).join('')||'<span class="small">No activities yet. Add one below.</span>'}</div>`).join('');
   if(!$('acts').contains(document.activeElement))
@@ -270,6 +271,8 @@ $('hm').addEventListener('mouseover',e=>{const d=e.target.closest('.d[data-tip]'
 $('hm').addEventListener('click',e=>{const d=e.target.closest('.d[data-tip]');if(d)showTip(d)});
 $('hm').addEventListener('mouseleave',()=>tipEl.hidden=true);
 addEventListener('scroll',()=>tipEl.hidden=true,{passive:true});
+for(const ev of ['mouseover','focusin','click'])document.addEventListener(ev,e=>{const el=e.target.closest&&e.target.closest('.ainfo');if(el)showTip(el)});
+for(const ev of ['mouseout','focusout'])document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.ainfo'))tipEl.hidden=true});
 
 
 /* ---------- sounds (made with Web Audio, no files) ---------- */
@@ -286,10 +289,11 @@ const SFX={play:()=>notes([[523.25,0],[783.99,.08]],{dur:.32}),
   stop:()=>notes([[392,0],[261.63,.09]],{type:'triangle',dur:.42,vol:.2}),
   chime:()=>notes([[659.25,0],[830.61,.22],[987.77,.44],[1318.5,.66]],{type:'triangle',dur:1.2,vol:.17})};
 const sfx=k=>{try{SFX[k]()}catch(e){}};
-function drawSound(){const b=$('soundBtn');b.setAttribute('aria-pressed',String(soundOn));b.title=soundOn?'Sounds on':'Sounds off';
+function drawSound(){$('setSound').checked=soundOn;const b=$('soundBtn');b.setAttribute('aria-pressed',String(soundOn));b.title=soundOn?'Sounds on':'Sounds off';
   b.innerHTML=(soundOn?'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>')+(soundOn?'Sounds':'Muted')}
 $('soundBtn').onclick=()=>{soundOn=!soundOn;LS.set('wh.sound',soundOn);drawSound();if(soundOn)sfx('play')};
 drawSound();
+$('setSound').onchange=()=>{soundOn=$('setSound').checked;LS.set('wh.sound',soundOn);drawSound();if(soundOn)sfx('play')};
 
 /* ---------- Pomodoro: focus / break phases on top of play-pause ---------- */
 // Breaks pause the run, so break time is never counted. Phase state lives on the device running the timer.
@@ -376,14 +380,17 @@ function syncMusic(){
   if(!ytReady||want===ytWant)return;ytWant=want;
   try{want?yt.playVideo():yt.pauseVideo()}catch(e){}
 }
-function drawMusic(){$('music').classList.toggle('on',MU.on);$('mBody').hidden=!MU.on;$('mToggle').setAttribute('aria-pressed',String(MU.on));$('mVol').value=MU.vol;$('mReset').hidden=MU.id===YT_DEFAULT&&!MU.ch}
+function drawMusic(){$('setLinkNow').textContent='Now: '+(MU.ch?'the channel’s live stream':MU.id===YT_DEFAULT?'your default stream':'youtu.be/'+MU.id)+'.';$('setLinkReset').hidden=MU.id===YT_DEFAULT&&!MU.ch;$('music').classList.toggle('on',MU.on);$('mBody').hidden=!MU.on;$('mToggle').setAttribute('aria-pressed',String(MU.on));$('mVol').value=MU.vol;$('mReset').hidden=MU.id===YT_DEFAULT&&!MU.ch}
 $('mToggle').onclick=()=>{MU.on=!MU.on;saveMU();drawMusic();if(MU.on)loadYT();else ytWant=null;syncMusic()};
 $('mVol').oninput=()=>{MU.vol=+$('mVol').value;saveMU();if(ytReady)yt.setVolume(MU.vol)};
 function useLink(){const v=parseYT($('mLink').value);
-  if(!v){mMsg('That doesn’t look like a YouTube link. Copy it from the address bar or Share > Copy link.');return}
-  if(v.ch){MU.ch=v.ch}else{MU.ch=null;MU.id=v.id}saveMU();$('mLink').value='';drawMusic();rebuildYT()}
-$('mSet').onclick=useLink;
+  if(!v){mMsg('That doesn’t look like a YouTube link. Copy it from the address bar or Share > Copy link.');return false}
+  if(v.ch){MU.ch=v.ch}else{MU.ch=null;MU.id=v.id}saveMU();$('mLink').value='';drawMusic();rebuildYT();return true}
+$('mSet').onclick=()=>useLink();
+$('setLinkBtn').onclick=()=>{$('mLink').value=$('setLink').value;if(useLink()){$('setLink').value=''}else $('setLinkNow').textContent='That doesn’t look like a YouTube link.'};
+$('setLinkReset').onclick=()=>$('mReset').click();
 $('mLink').addEventListener('keydown',e=>{if(e.key==='Enter')useLink()});
+$('setLink').addEventListener('keydown',e=>{if(e.key==='Enter')$('setLinkBtn').click()});
 $('mLink').addEventListener('paste',()=>setTimeout(()=>{if(parseYT($('mLink').value))useLink()},0));
 $('mReset').onclick=()=>{MU.id=YT_DEFAULT;MU.ch=null;saveMU();drawMusic();rebuildYT()};
 drawMusic();if(MU.on)loadYT();
@@ -491,7 +498,12 @@ $('impBtn').onclick=async()=>{
 };
 
 /* ---------- configuration and sign-in ---------- */
-function show(view){for(const v of ['cfgView','authView','appView'])$(v).hidden=v!==view;$('who').hidden=view!=='appView';$('today').hidden=view!=='appView'}
+function show(view){for(const v of ['cfgView','authView','appView'])$(v).hidden=v!==view;$('who').hidden=view!=='appView';$('navLinks').hidden=view!=='appView'}
+function route(){const pg=/^#\/settings/.test(location.hash)?'settings':'tracker';
+  $('pageTracker').hidden=pg!=='tracker';$('pageSettings').hidden=pg!=='settings';
+  document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===pg)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  tipEl.hidden=true;scrollTo(0,0);if(me&&pg==='tracker')renderSlow()}
+addEventListener('hashchange',route);
 function config(){const c=window.TRACKER_CONFIG||{};if(c.supabaseUrl&&c.supabaseKey)return {url:c.supabaseUrl,key:c.supabaseKey,fixed:true};const l=LS.get('wh.sb.cfg');return l&&l.url&&l.key?l:null}
 $('cfgSave').onclick=()=>{let url=$('cfgUrl').value.trim().replace(/\/+$/,''),key=$('cfgKey').value.trim();
   if(/^[a-z0-9]{20}$/.test(url))url='https://'+url+'.supabase.co';
@@ -520,6 +532,7 @@ $('newPwBtn').onclick=async()=>{const pw=$('newPw').value,m=$('newPwMsg');
 $('codeForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('authMsg');
   const {error}=await sb.auth.verifyOtp({email:$('email').value.trim()||LS.get('wh.email'),token:$('code').value.trim(),type:'email'});
   if(error){m.className='msg bad';m.textContent=error.message}});
+$('outBtn2').onclick=()=>$('outBtn').click();
 $('outBtn').onclick=async()=>{
   if(outbox.length&&!confirmOut){confirmOut=true;toast(outbox.length+' change'+(outbox.length===1?' hasn’t':'s haven’t')+' reached the database yet. They’ll sync next time you sign in on this browser.','Sign out anyway',()=>$('outBtn').click());return}
   confirmOut=false;if(!outbox.length)LS.del(ck());LS.del('wh.beat');await sb.auth.signOut();};
@@ -527,11 +540,12 @@ let confirmOut=false;
 
 function signedIn(user){
   if(me&&me.id===user.id)return;
-  me=user;$('whoEmail').textContent=user.email||'';
+  me=user;$('whoEmail').textContent=user.email||'';$('accEmail').textContent=user.email||'';
   const c=LS.get(ck());S=blank();if(c){Object.assign(S,c);S.loaded=true}
   outbox=LS.get(ok())||[];
   show('appView');render();check();pull();subscribe();flush();
   if(location.hash.includes('access_token'))history.replaceState(null,'',here());
+  route();
 }
 function signedOut(){
   me=null;S=blank();outbox=[];if(channel){sb.removeChannel(channel);channel=null}
