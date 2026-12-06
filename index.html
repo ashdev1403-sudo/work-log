@@ -258,16 +258,16 @@ h1 .logo{width:1.05em;height:1.05em;flex:none}
 .cgrp{border-radius:20px;padding:12px 12px 14px;margin-bottom:12px;background:linear-gradient(160deg,var(--cs),color-mix(in srgb,var(--cs) 35%,#fff))}
 .chead{display:flex;align-items:center;gap:6px}
 .swatch{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;background:var(--c);box-shadow:0 1px 4px rgba(46,42,69,.18);flex:none;display:inline-block}
-.swatch:hover{background:var(--c);transform:scale(1.08)}
-.cname{border:0;background:none;font-size:18px;font-weight:700;padding:4px 10px;min-height:38px;border-radius:12px;color:var(--ink);text-align:left}
-.cname:hover{background:rgba(255,255,255,.6)}
+
+.cname{font-size:18px;font-weight:700;padding:4px 10px;color:var(--ink)}
+
 .ccount{font-size:13px;color:var(--mute);margin-right:auto}
 .more,.ax{border:0;background:none;padding:0;width:34px;height:34px;min-height:0;display:grid;place-items:center;color:var(--mute);border-radius:50%}
 .more:hover,.ax:hover,.more[aria-expanded=true],.ax[aria-expanded=true]{background:rgba(255,255,255,.75);color:var(--ink)}
 .apills{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .apill{display:inline-flex;align-items:center;background:#fff;border-radius:999px;box-shadow:0 1px 3px rgba(46,42,69,.08);padding-right:2px}
-.aname{border:0;background:none;min-height:38px;padding:6px 4px 6px 16px;font-weight:500;border-radius:999px 0 0 999px}
-.aname:hover{background:none;color:var(--ct)}
+.aname{padding:7px 4px 7px 16px;font-weight:500}
+
 .apill .ax{width:30px;height:30px}
 .apill .ax svg{width:16px;height:16px}
 .addp,.addcat{border:1.5px dashed color-mix(in srgb,var(--c,#9a8bf2) 60%,transparent);background:rgba(255,255,255,.45);color:var(--ct,var(--acc));min-height:38px;padding:6px 16px;font-weight:500}
@@ -315,7 +315,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <body>
 <nav class="topnav" aria-label="Main">
   <div class="wrap navin">
-    <a class="brand" href="#/"><img class="logo" src="icon.svg?v=2026-12-06-10" alt=""><h1>Hourglass</h1></a>
+    <a class="brand" href="#/"><img class="logo" src="icon.svg?v=2026-12-06-11" alt=""><h1>Hourglass</h1></a>
     <div class="navlinks" id="navLinks" hidden><a href="#/" data-nav="tracker">Tracker</a><a href="#/settings" data-nav="settings">Settings</a></div>
     <div class="who" id="who" hidden><span class="sync" id="sync" title="Sync status"><i></i><span id="syncTxt">Synced</span></span><span class="email" id="whoEmail"></span><button class="link" id="outBtn">Sign out</button></div>
   </div>
@@ -417,8 +417,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div class="wrap setup">
   <div class="set">
     <div class="sethead"><h2>Categories</h2><button class="addcat top" data-addcat="1">+ New category</button></div>
-    <p class="small" style="margin-top:0">Each category, like Work, Hobby, Health or Study, holds the activities you time. Create a category first, then add its activities inside it.</p>
-    <ul class="hints"><li><b>Rename:</b> tap any name</li><li><b>Colour:</b> tap the round dot</li><li><b>Move, reorder or remove:</b> tap ⋯</li></ul>
+    <p class="small" style="margin-top:0">Each category, like Work, Hobby, Health or Study, holds the activities you time. Use ⋯ on a category to add activities, rename it, change its colour, reorder or remove it. Use ⋯ on an activity to rename, move or remove it.</p>
     <p class="warn" id="catWarn" hidden>To add your own categories, run <b>upgrade-categories.sql</b> in Supabase (SQL Editor) once, then reload this page.</p>
     <div id="acts"></div>
   </div>
@@ -491,7 +490,7 @@ input[type=file]{min-height:0;padding:6px;border-style:dashed;width:100%}
 <div id="toast" role="status"><span id="tMsg"></span><span class="row"><button id="tAct"></button><button class="x" id="tX" aria-label="Dismiss">Dismiss</button></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=2026-12-06-10"></script>
-<script src="app.js?v=2026-12-06-10"></script>
+<script src="config.js?v=2026-12-06-11"></script>
+<script src="app.js?v=2026-12-06-11"></script>
 </body>
 </html>

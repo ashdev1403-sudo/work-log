@@ -473,8 +473,8 @@ function renderActs(force){
   const E=(t,id)=>editAt&&editAt.t===t&&editAt.id===id;
   box.innerHTML=liveCats().map(c=>{const list=S.acts.filter(a=>!a.gone&&a.cat===c.id).sort(bySort);
     return `<section class="cgrp" style="${cvars(c.color)}">
-      <div class="chead"><button class="swatch" data-pal="${esc(c.id)}" aria-label="Colour of ${esc(c.name)}" title="Change colour"></button>${E('cat',c.id)?inl('cat',c.id,c.name,30,'Category name'):`<button class="cname" data-cren="${esc(c.id)}" title="Tap to rename">${esc(c.name)}</button>`}<span class="ccount">${list.length?list.length+(list.length===1?' activity':' activities'):'no activities yet'}</span><button class="more" data-cmenu="${esc(c.id)}" aria-label="More for ${esc(c.name)}" title="More">${DOTS}</button></div>
-      <div class="apills">${list.map(a=>E('act',a.id)?inl('act',a.id,a.name,40,'Activity name'):`<span class="apill"><button class="aname" data-aren="${esc(a.id)}" title="Tap to rename">${esc(a.name)}</button><button class="ax" data-amenu="${esc(a.id)}" aria-label="More for ${esc(a.name)}" title="More">${DOTS}</button></span>`).join('')}${E('new',c.id)?inl('new',c.id,'',40,'New activity'):`<button class="addp" data-addact="${esc(c.id)}">+ Add activity</button>`}</div></section>`}).join('')
+      <div class="chead"><span class="swatch" aria-hidden="true"></span>${E('cat',c.id)?inl('cat',c.id,c.name,30,'Category name'):`<span class="cname">${esc(c.name)}</span>`}<span class="ccount">${list.length?list.length+(list.length===1?' activity':' activities'):'no activities yet'}</span><button class="more" data-cmenu="${esc(c.id)}" aria-label="More for ${esc(c.name)}" title="More">${DOTS}</button></div>
+      <div class="apills">${list.map(a=>E('act',a.id)?inl('act',a.id,a.name,40,'Activity name'):`<span class="apill"><span class="aname">${esc(a.name)}</span><button class="ax" data-amenu="${esc(a.id)}" aria-label="More for ${esc(a.name)}" title="More">${DOTS}</button></span>`).join('')}${E('new',c.id)?inl('new',c.id,'',40,'New activity'):''}</div></section>`}).join('')
    +(editAt&&editAt.t==='newcat'?`<section class="cgrp" style="${cvars(editAt.color)}"><div class="chead"><span class="swatch"></span>${inl('newcat','','',30,'Category name, e.g. Health')}</div><p class="small" style="margin:8px 4px 0">Press Enter, then add its activities.</p></section>`:'')
    ;
   box.closest('.set').querySelector('.addcat.top').hidden=!!(editAt&&editAt.t==='newcat');
@@ -521,9 +521,10 @@ const swatches=c=>`<div class="psw" role="group" aria-label="Colour">${PAL.map(p
 function catMenu(anchor,id,colourOnly){
   const c=S.cats.find(x=>x.id===id);if(!c)return;
   const live=liveCats(),i=live.indexOf(c);
-  const html=colourOnly?swatches(c):`<div class="pmenu">${S.legacy?'':`<button data-p="ren">Rename</button>${swatches(c)}`}<button data-p="up"${i<=0?' disabled':''}>Move up</button><button data-p="down"${i>=live.length-1?' disabled':''}>Move down</button><hr><button data-p="del" class="danger">Remove category</button></div>`;
+  const html=colourOnly?swatches(c):`<div class="pmenu"><button data-p="add">Add activity</button>${S.legacy?'':`<button data-p="ren">Rename</button>${swatches(c)}`}<button data-p="up"${i<=0?' disabled':''}>Move up</button><button data-p="down"${i>=live.length-1?' disabled':''}>Move down</button><hr><button data-p="del" class="danger">Remove category</button></div>`;
   openPop(anchor,html,(k,v)=>{
     if(k==='col'){if(S.legacy)return legacyMsg();c.color=v;saveCat(c);render()}
+    else if(k==='add'){editAt={t:'new',id};renderActs(true)}
     else if(k==='ren'){editAt={t:'cat',id};renderActs(true)}
     else if(k==='up'||k==='down'){const j=k==='up'?i-1:i+1;[live[i],live[j]]=[live[j],live[i]];live.forEach((x,n)=>{if(x.sort!==n){x.sort=n;if(!S.legacy)saveCat(x)}});render()}
     else if(k==='del')removeCat(c)})}
